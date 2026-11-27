@@ -79,7 +79,9 @@ val Context.bottomBackground: Int
     get() = ThemeStore.bottomBackground(this)
 
 val Context.primaryTextColor: Int
-    get() = getPrimaryTextColor(isDarkTheme)
+    // getPrimaryTextColor 参数语义是 isLightBackground，此处须取反 isDarkTheme——
+    // 直传会使亮色环境拿到白色前景（如目录页顶栏搜索放大镜近乎隐形）、暗色环境拿到深色前景
+    get() = getPrimaryTextColor(!isDarkTheme)
 
 val Context.secondaryTextColor: Int
     get() = getSecondaryTextColor(isDarkTheme)
@@ -106,7 +108,7 @@ val Fragment.bottomBackground: Int
     get() = ThemeStore.bottomBackground(requireContext())
 
 val Fragment.primaryTextColor: Int
-    get() = requireContext().getPrimaryTextColor(isDarkTheme)
+    get() = requireContext().getPrimaryTextColor(!isDarkTheme)
 
 val Fragment.secondaryTextColor: Int
     get() = requireContext().getSecondaryTextColor(isDarkTheme)
