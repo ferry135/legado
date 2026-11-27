@@ -122,7 +122,8 @@ class PageView(
                 it.footerPaddingRight.dpToPx(),
                 it.footerPaddingBottom.dpToPx(),
             )
-            vwTopDivider.gone(llHeader.isGone || !it.showHeaderLine)
+            // 分隔线开关打开即绘制，不依赖页眉行是否显示（页眉全「无」或随状态栏隐藏时也可见）
+            vwTopDivider.gone(!it.showHeaderLine)
             vwBottomDivider.gone(llFooter.isGone || !it.showFooterLine)
         }
         upTime()

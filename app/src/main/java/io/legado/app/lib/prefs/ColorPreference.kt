@@ -136,7 +136,10 @@ class ColorPreference(context: Context, attrs: AttributeSet) :
             mColor = if (!showAlphaSlider) ColorUtils.withAlpha(defaultValue, 1f) else defaultValue
             persistInt(mColor)
         } else {
-            mColor = getPersistedInt(-0x1000000)
+            // G32-03：持久化值归一为不透明再回显，避免带透明度的历史/备份值导致
+            // 取色弹窗预设首圆（当前色）渲染发白
+            val persisted = getPersistedInt(-0x1000000)
+            mColor = if (!showAlphaSlider) ColorUtils.withAlpha(persisted, 1f) else persisted
         }
     }
 

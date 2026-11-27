@@ -14,6 +14,7 @@ import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogFontSelectBinding
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.permission.Permissions
@@ -47,6 +48,9 @@ class FontSelectDialog :
     Toolbar.OnMenuItemClickListener,
     FontAdapter.CallBack {
     private val fontRegex = Regex("(?i).*\\.[ot]tf")
+
+    // G10-03：字体目录快捷项，展示与存储统一为无前导斜杠的 SD/Fonts
+    private val quickFontDir = "SD${File.separator}Fonts"
     private val binding by viewBinding(DialogFontSelectBinding::bind)
     private val adapter by lazy {
         val curFontPath = callBack?.curFontPath ?: ""
@@ -68,9 +72,12 @@ class FontSelectDialog :
                     }
                 } else {
                     uri.path?.let { path ->
-                        putPrefString(PreferKey.fontFolder, path)
+                        // G10-03：快捷项经 Uri.fromFile 返回带前导 /（/SD 目录实际不存在），
+                        // 写入前归一为 SD/Fonts，展示与存储统一；其余绝对路径不受影响
+                        val fontDir = if (path.trimEnd('/') == "/$quickFontDir") quickFontDir else path
+                        putPrefString(PreferKey.fontFolder, fontDir)
                         upFontDirLabel()
-                        loadFontFilesByPermission(path)
+                        loadFontFilesByPermission(fontDir)
                     }
                 }
             }
@@ -152,9 +159,8 @@ class FontSelectDialog :
 
     private fun openFolder() {
         lifecycleScope.launch {
-            val defaultPath = "SD${File.separator}Fonts"
             selectFontDir.launch {
-                otherActions = arrayListOf(SelectItem(defaultPath, -1))
+                otherActions = arrayListOf(SelectItem(quickFontDir, -1))
             }
         }
     }
@@ -235,6 +241,8 @@ class FontSelectDialog :
 
     private fun onDefaultFontChange() {
         callBack?.selectFont("")
+        // G10-04：恢复默认字体后立即落盘 textFont 清空，不再等样式弹窗关闭
+        ReadBookConfig.save()
     }
 
     private val callBack: CallBack?

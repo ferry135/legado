@@ -122,6 +122,9 @@ class ChapterListFragment :
     }
 
     override fun upChapterList(searchKey: String?) {
+        // 反转目录会重编章节 index（reverseToc 同步修正了 book.durChapterIndex），
+        // 重查列表前先同步本地当前章序号，保证重绑时高亮与滚动定位立即正确（G15-02）
+        viewModel.bookData.value?.let { durChapterIndex = it.durChapterIndex }
         lifecycleScope.launch {
             withContext(IO) {
                 val end = (book?.simulatedTotalChapterNum() ?: Int.MAX_VALUE) - 1

@@ -236,12 +236,14 @@ class TextChapterLayout(
                 val matcher = AppPattern.imgPattern.matcher(text)
                 while (matcher.find()) {
                     matcher.group(1)?.let { src ->
-                        srcList.add(src)
+                        // 本地绝对路径规整为 file:// URI，与预览加载行为一致
+                        srcList.add(ImageProvider.normalizeLocalPath(src))
                         matcher.appendReplacement(sb, ChapterProvider.srcReplaceChar)
                     }
                 }
                 matcher.appendTail(sb)
-                text = sb.toString()
+                // imgPattern 未匹配的 <img> 变体不以裸标签残留
+                text = ChapterProvider.replaceLeftoverImgTag(sb.toString())
                 setTypeText(
                     book,
                     text,
@@ -275,7 +277,7 @@ class TextChapterLayout(
                         }
                         setTypeImage(
                             book,
-                            matcher.group(1)!!,
+                            ImageProvider.normalizeLocalPath(matcher.group(1)!!),
                             contentPaintTextHeight,
                             imageStyle,
                         )

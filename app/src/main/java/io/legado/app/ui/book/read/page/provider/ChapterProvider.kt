@@ -51,6 +51,19 @@ object ChapterProvider {
     // 用于评论按钮的替换
     const val reviewChar = "▨"
 
+    // imgPattern 未匹配的 <img> 变体（src 带空格/无引号/大写等），避免以裸标签残留在正文中
+    private val leftoverImgTagRegex = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val imgAltRegex = Regex("alt=['\"]([^'\"]*)['\"]", RegexOption.IGNORE_CASE)
+
+    /**
+     * 将 imgPattern 未匹配的 <img> 标签替换为「[图片] alt」文本
+     */
+    fun replaceLeftoverImgTag(text: String): String = leftoverImgTagRegex.replace(text) { m ->
+        val alt =
+            imgAltRegex.find(m.value)?.groupValues?.get(1)?.trim().orEmpty()
+        if (alt.isEmpty()) "[图片]" else "[图片] $alt"
+    }
+
     const val indentChar = "　"
 
     @JvmStatic
@@ -211,12 +224,14 @@ object ChapterProvider {
                 val matcher = AppPattern.imgPattern.matcher(text)
                 while (matcher.find()) {
                     matcher.group(1)?.let { src ->
-                        srcList.add(src)
+                        // 本地绝对路径规整为 file:// URI，与预览加载行为一致
+                        srcList.add(ImageProvider.normalizeLocalPath(src))
                         matcher.appendReplacement(sb, srcReplaceChar)
                     }
                 }
                 matcher.appendTail(sb)
-                text = sb.toString()
+                // imgPattern 未匹配的 <img> 变体不以裸标签残留
+                text = replaceLeftoverImgTag(sb.toString())
                 setTypeText(
                     book,
                     absStartX,
@@ -255,7 +270,7 @@ object ChapterProvider {
                     }
                     setTypeImage(
                         book,
-                        matcher.group(1)!!,
+                        ImageProvider.normalizeLocalPath(matcher.group(1)!!),
                         absStartX,
                         durY,
                         textPages,

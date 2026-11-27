@@ -44,6 +44,7 @@ import io.legado.app.utils.loadAnimation
 import io.legado.app.utils.openUrl
 import io.legado.app.utils.putPrefBoolean
 import io.legado.app.utils.startActivity
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.visible
 import splitties.views.onClick
 import splitties.views.onLongClick
@@ -62,6 +63,7 @@ constructor(
     private val binding = ViewReadMenuBinding.inflate(LayoutInflater.from(context), this, true)
     private var confirmSkipToChapter: Boolean = false
     private var isMenuOutAnimating = false
+    private var menuInDuringMenuOut = false
     private val menuTopIn: Animation by lazy {
         loadAnimation(context, R.anim.anim_readbook_top_in)
     }
@@ -146,10 +148,19 @@ constructor(
         object : Animation.AnimationListener {
             override fun onAnimationStart(animation: Animation) {
                 isMenuOutAnimating = true
+                menuInDuringMenuOut = false
                 binding.vwMenuBg.setOnClickListener(null)
+                // G07-03:setOnClickListener(null)不会复位 clickable,
+                // 收起动画期间 vwMenuBg 仍可见且可点击,会吞掉对正文的首次点击
+                binding.vwMenuBg.isClickable = false
             }
 
             override fun onAnimationEnd(animation: Animation) {
+                if (menuInDuringMenuOut) {
+                    // 收起动画未被打断完成时菜单已被重新打开(G07-03):跳过隐藏
+                    isMenuOutAnimating = false
+                    return
+                }
                 this@ReadMenu.invisible()
                 binding.titleBar.invisible()
                 binding.bottomMenu.invisible()
@@ -307,6 +318,13 @@ constructor(
     }
 
     fun runMenuIn(anim: Boolean = !AppConfig.isEInkMode) {
+        // G07-03:收起动画进行中重新打开菜单——in 动画会替换 out 动画,其收尾不再回调,
+        // 这里复位收起状态,避免 isMenuOutAnimating 残留导致菜单再也收不起来
+        if (isMenuOutAnimating) {
+            isMenuOutAnimating = false
+            onMenuOutEnd = null
+        }
+        menuInDuringMenuOut = true
         callBack.onMenuShow()
         this.visible()
         binding.titleBar.visible()
@@ -350,6 +368,7 @@ constructor(
         val chapterViewClickListener =
             OnClickListener {
                 if (ReadBook.isLocalBook) {
+                    context.toastOnUi(R.string.local_book_no_source)
                     return@OnClickListener
                 }
                 if (AppConfig.readUrlInBrowser) {
@@ -371,6 +390,7 @@ constructor(
         val chapterViewLongClickListener =
             OnLongClickListener {
                 if (ReadBook.isLocalBook) {
+                    context.toastOnUi(R.string.local_book_no_source)
                     return@OnLongClickListener true
                 }
                 context.alert(R.string.open_fun) {

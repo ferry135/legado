@@ -25,8 +25,8 @@
         android:contentDescription="@string/log"
         android:textColor="@color/primaryText"
         android:textSize="14sp"
-        android:textIsSelectable="true"
-        android:autoLink="web" />
+        android:textIsSelectable="true" />
+
 
     <!-- 11.5sp 小字不用 AccentTextView：运行时 accent 亮色压白卡仅 2.84:1，按 12-missed-2 #29-A 用深主色 on_primary_soft -->
     <TextView

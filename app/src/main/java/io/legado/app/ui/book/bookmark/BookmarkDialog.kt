@@ -9,6 +9,7 @@ import io.legado.app.base.BaseDialogFragment
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.databinding.DialogBookmarkBinding
+import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.utils.dpToPx
@@ -88,11 +89,17 @@ class BookmarkDialog() : BaseDialogFragment(R.layout.dialog_bookmark, true) {
                 }
             }
             tvFooterLeft.setOnClickListener {
-                lifecycleScope.launch {
-                    withContext(IO) {
-                        appDb.bookmarkDao.delete(bookmark)
+                // 删除书签需二次确认，取消不删（G15-08，与字典/替换规则删除一致）
+                alert(R.string.delete, R.string.sure_del) {
+                    yesButton {
+                        lifecycleScope.launch {
+                            withContext(IO) {
+                                appDb.bookmarkDao.delete(bookmark)
+                            }
+                            dismiss()
+                        }
                     }
-                    dismiss()
+                    noButton()
                 }
             }
         }

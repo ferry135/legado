@@ -3,8 +3,11 @@ package io.legado.app.ui.about
 import android.content.Context
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
@@ -17,11 +20,14 @@ import io.legado.app.databinding.ItemAppLogBinding
 import io.legado.app.ui.widget.dialog.TextDialog
 import io.legado.app.utils.LogUtils
 import io.legado.app.utils.getCompatColor
+import io.legado.app.utils.gone
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
+import io.legado.app.utils.visible
 import splitties.views.onClick
 import java.util.*
+import kotlin.math.abs
 
 class AppLogDialog :
     BaseDialogFragment(R.layout.dialog_recycler_view),
@@ -46,6 +52,8 @@ class AppLogDialog :
             recyclerView.adapter = adapter
         }
         adapter.setItems(AppLog.logs)
+        // G08-02：空态复用壳 tv_msg 消息层（CrashLogsDialog 口径），清空后即时刷新
+        upEmptyTip(adapter.isEmpty())
     }
 
     override fun onMenuItemClick(item: MenuItem?): Boolean {
@@ -53,9 +61,20 @@ class AppLogDialog :
             R.id.menu_clear -> {
                 AppLog.clear()
                 adapter.clearItems()
+                upEmptyTip(true)
             }
         }
         return true
+    }
+
+    /** G08-02：空态占位「暂无日志」，非空恢复 GONE */
+    private fun upEmptyTip(empty: Boolean) {
+        if (empty) {
+            binding.tvMsg.setText(R.string.app_log_empty)
+            binding.tvMsg.visible()
+        } else {
+            binding.tvMsg.gone()
+        }
     }
 
     inner class LogAdapter(context: Context) : RecyclerAdapter<Triple<Long, String, Throwable?>, ItemAppLogBinding>(context) {
@@ -81,11 +100,53 @@ class AppLogDialog :
         }
 
         override fun registerListener(holder: ItemViewHolder, binding: ItemAppLogBinding) {
-            binding.root.onClick {
-                getItem(holder.bindingAdapterPosition)?.let { item ->
-                    item.third?.let {
-                        showDialogFragment(TextDialog("Log", it.stackTraceToString()))
+            binding.root.onClick { showStack(holder.bindingAdapterPosition) }
+            // G11-04：正文 textIsSelectable=true 时 TextView 自身吞掉触摸
+            // （自身与父容器的 onClick 都收不到事件），改用 OnTouchListener 识别短按弹堆栈；
+            // 长按/滑动交回 TextView 选择模式（复制或打开 URL），不再因 autoLink 跳出应用
+            binding.textMessage.bindTapToShowStack(holder)
+        }
+
+        /**
+         * G11-04：可选择的正文 TextView 吞掉短按（ArrowKeyMovementMethod 直接消费触摸，
+         * 不走 View.performClick），这里用 OnTouchListener 自行判定「短按」
+         * （未长按、未滑出 touchSlop）→ 弹堆栈；长按仍由 TextView 的选择模式接管
+         */
+        private fun TextView.bindTapToShowStack(holder: ItemViewHolder) {
+            val touchSlop = ViewConfiguration.get(this.context).scaledTouchSlop
+            val longPressTimeout = ViewConfiguration.getLongPressTimeout()
+            var downX = 0f
+            var downY = 0f
+            var moved = false
+            setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.rawX
+                        downY = event.rawY
+                        moved = false
                     }
+
+                    MotionEvent.ACTION_MOVE -> {
+                        if (abs(event.rawX - downX) > touchSlop || abs(event.rawY - downY) > touchSlop) {
+                            moved = true
+                        }
+                    }
+
+                    MotionEvent.ACTION_UP -> {
+                        val isTap = !moved && (event.eventTime - event.downTime) <= longPressTimeout
+                        if (isTap) {
+                            showStack(holder.bindingAdapterPosition)
+                        }
+                    }
+                }
+                false
+            }
+        }
+
+        private fun showStack(position: Int) {
+            getItem(position)?.let { item ->
+                item.third?.let {
+                    showDialogFragment(TextDialog("Log", it.stackTraceToString()))
                 }
             }
         }

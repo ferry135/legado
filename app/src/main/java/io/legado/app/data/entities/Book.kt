@@ -280,7 +280,7 @@ data class Book(
     fun getDelTag(tag: Long): Boolean = config.delTag and tag == tag
 
     fun addDelTag(tag: Long) {
-        config.delTag = config.delTag and tag
+        config.delTag = config.delTag or tag
     }
 
     fun removeDelTag(tag: Long) {

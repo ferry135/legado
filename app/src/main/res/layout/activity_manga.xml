@@ -49,16 +49,12 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <ProgressBar
                 android:id="@+id/pb_loading"
-                style="@style/Widget.Material3.CircularProgressIndicator.Small"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:indeterminate="true"
-                app:indicatorColor="@color/primary"
-                app:indicatorSize="36dp"
-                app:trackCornerRadius="99dp"
-                app:trackThickness="3dp" />
+                android:indeterminateTint="@color/primary" />
 
             <TextView
                 android:id="@+id/tv_loading_message"

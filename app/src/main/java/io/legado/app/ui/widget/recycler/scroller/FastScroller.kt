@@ -63,6 +63,8 @@ class FastScroller : LinearLayout {
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             if (!mHandleView.isSelected && isEnabled) {
                 setViewPositions(getScrollProportion(recyclerView))
+                // 列表可滚动而滑块未显示时，常显低透明度滑块（G15-03）
+                showRestScrollbar()
             }
         }
 
@@ -75,6 +77,9 @@ class FastScroller : LinearLayout {
                         cancelAnimation(mScrollbarAnimator)
                         if (!isViewVisible(mScrollbar)) {
                             showScrollbar()
+                        } else {
+                            // 常驻淡滑块在拖动/滚动时恢复全显（G15-03）
+                            mScrollbar.alpha = 1f
                         }
                     }
                     RecyclerView.SCROLL_STATE_IDLE -> if (mFadeScrollbar && !mHandleView.isSelected) {
@@ -177,6 +182,7 @@ class FastScroller : LinearLayout {
         post {
             // set initial positions for bubble and handle
             setViewPositions(getScrollProportion(mRecyclerView))
+            showRestScrollbar()
         }
     }
 
@@ -303,6 +309,8 @@ class FastScroller : LinearLayout {
                 setHandleSelected(true)
                 handler.removeCallbacks(mScrollbarHider)
                 cancelAnimation(mScrollbarAnimator)
+                // 拖动滑块时全显（G15-03）
+                mScrollbar.alpha = 1f
                 cancelAnimation(mBubbleAnimator)
                 if (mShowBubble && mSectionIndexer != null) {
                     showBubble()
@@ -469,23 +477,32 @@ class FastScroller : LinearLayout {
     }
 
     private fun hideScrollbar() {
-        val transX =
-            resources.getDimensionPixelSize(R.dimen.fastscroll_scrollbar_padding_end).toFloat()
-        mScrollbarAnimator = mScrollbar.animate().translationX(transX).alpha(0f)
+        if (!isListScrollable()) {
+            // 列表不可滚动（如过滤后无长列表）时不常驻
+            mScrollbar.visibility = View.INVISIBLE
+            mScrollbarAnimator = null
+            return
+        }
+        // 常显滑块：松手后淡出至低透明度常驻，而非完全隐藏（G15-03）
+        mScrollbarAnimator = mScrollbar.animate().alpha(sScrollbarRestAlpha)
             .setDuration(sScrollbarAnimDuration.toLong())
             .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    super.onAnimationEnd(animation)
-                    mScrollbar.visibility = View.INVISIBLE
-                    mScrollbarAnimator = null
-                }
 
-                override fun onAnimationCancel(animation: Animator) {
-                    super.onAnimationCancel(animation)
-                    mScrollbar.visibility = View.INVISIBLE
-                    mScrollbarAnimator = null
-                }
+                // adapter required for new alpha value to stick
             })
+    }
+
+    private fun showRestScrollbar() {
+        if (mFadeScrollbar && !isViewVisible(mScrollbar) && isListScrollable()) {
+            mScrollbar.translationX = 0f
+            mScrollbar.alpha = sScrollbarRestAlpha
+            mScrollbar.visibility = View.VISIBLE
+        }
+    }
+
+    private fun isListScrollable(): Boolean {
+        val recyclerView = mRecyclerView ?: return false
+        return recyclerView.computeVerticalScrollRange() - mViewHeight > 0
     }
 
     private fun setHandleSelected(selected: Boolean) {
@@ -543,7 +560,10 @@ class FastScroller : LinearLayout {
     companion object {
         private const val sBubbleAnimDuration = 100
         private const val sScrollbarAnimDuration = 300
-        private const val sScrollbarHideDelay = 1000
+        private const val sScrollbarHideDelay = 1500
+
+        /** 静止时常显滑块的透明度（G15-03：拖动时全显，静止淡驻） */
+        private const val sScrollbarRestAlpha = 0.35f
         private const val sTrackSnapRange = 5
     }
 }

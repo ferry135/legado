@@ -165,6 +165,19 @@ object ImageProvider {
     }
 
     /**
+     * 正文 img 标签里的本地绝对路径（如 /sdcard/a.png）规整为 file:// URI，
+     * 使正文加载与预览（Glide 可直接加载本地文件）行为一致
+     */
+    fun normalizeLocalPath(src: String): String {
+        val path = src.trim()
+        return if (path.startsWith("/") && !path.startsWith("//")) {
+            "file://$path"
+        } else {
+            src
+        }
+    }
+
+    /**
      *缓存网络图片和epub图片
      */
     suspend fun cacheImage(
@@ -180,6 +193,11 @@ object ImageProvider {
                         book.isEpub -> EpubFile.getImage(book, src)
                         book.isPdf -> PdfFile.getImage(book, src)
                         book.isMobi -> MobiFile.getImage(book, src)
+                        src.startsWith("file://") -> {
+                            // 本地图片：直接复制文件，不走网络下载
+                            File(src.removePrefix("file://"))
+                                .takeIf { it.isFile }?.inputStream()
+                        }
                         else -> {
                             BookHelp.saveImage(bookSource, book, src)
                             null

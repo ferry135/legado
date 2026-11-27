@@ -20,8 +20,10 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.replace.edit.ReplaceEditActivity
+import io.legado.app.utils.gone
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
+import io.legado.app.utils.visible
 
 /**
  * 起效的替换规则
@@ -60,6 +62,13 @@ class EffectiveReplacesDialog : BaseDialogFragment(R.layout.dialog_recycler_view
             adapter.setItems(effectiveReplaceRules + chineseConvert)
         } else {
             adapter.setItems(effectiveReplaceRules)
+        }
+        // G08-02：无生效规则时壳 tv_msg 显示占位（CrashLogsDialog 口径）
+        if (adapter.isEmpty()) {
+            binding.tvMsg.setText(R.string.effective_replaces_empty)
+            binding.tvMsg.visible()
+        } else {
+            binding.tvMsg.gone()
         }
     }
 

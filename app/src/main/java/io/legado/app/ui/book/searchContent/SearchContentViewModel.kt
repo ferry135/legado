@@ -22,7 +22,13 @@ class SearchContentViewModel(
     var searchResultCounts = 0
     val cacheChapterNames = hashSetOf<String>()
     val searchResultList: MutableList<SearchResult> = mutableListOf()
-    var replaceEnabled = false
+
+    // 替换净化勾选持久化，退出重进保持（G15-10）
+    var replaceEnabled: Boolean
+        get() = AppConfig.searchContentReplaceEnabled
+        set(value) {
+            AppConfig.searchContentReplaceEnabled = value
+        }
 
     fun initBook(
         bookUrl: String,

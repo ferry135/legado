@@ -9,7 +9,6 @@ import android.os.Looper
 import android.webkit.WebSettings
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
-import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.LocalConfig
 import io.legado.app.model.ReadAloud
@@ -152,18 +151,19 @@ class CrashHandler(
             val timestamp = System.currentTimeMillis()
             val time = format.format(Date())
             val fileName = "crash-$time-$timestamp.log"
-            try {
-                val backupPath =
-                    AppConfig.backupPath
-                        ?: throw NoStackTraceException("备份路径未配置")
-                val uri = Uri.parse(backupPath)
-                val fileDoc = FileDoc.fromUri(uri, true)
-                fileDoc
-                    .createFileIfNotExist(fileName, "crash")
-                    .writeText(crashLog)
-            } catch (e: Exception) {
-                // 备份目录写入失败不能静默，否则用户以为已保存 crash log
-                AppLog.put("写入崩溃日志到备份目录失败", e)
+            // 备份路径未配置属预期状态(G01-05):跳过备份目录写入,由下方 cache/crash 回退兜底,不再报「备份路径未配置」错
+            val backupPath = AppConfig.backupPath
+            if (!backupPath.isNullOrEmpty()) {
+                try {
+                    val uri = Uri.parse(backupPath)
+                    val fileDoc = FileDoc.fromUri(uri, true)
+                    fileDoc
+                        .createFileIfNotExist(fileName, "crash")
+                        .writeText(crashLog)
+                } catch (e: Exception) {
+                    // 备份目录写入失败不能静默，否则用户以为已保存 crash log
+                    AppLog.put("写入崩溃日志到备份目录失败", e)
+                }
             }
             kotlin.runCatching {
                 appCtx.externalCacheDir?.let { rootFile ->

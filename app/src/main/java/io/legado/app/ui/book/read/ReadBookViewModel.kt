@@ -99,7 +99,11 @@ class ReadBookViewModel(
                 } ?: ReadBook.book
             when {
                 book != null -> initBook(book)
-                else -> ReadBook.upMsg(context.getString(R.string.no_book))
+                else -> {
+                    // 目标书已删除(如「最后阅读」快捷方式)时给出提示,不再静默
+                    context.toastOnUi(R.string.no_book)
+                    ReadBook.upMsg(context.getString(R.string.no_book))
+                }
             }
         }.onSuccess {
             success?.invoke()
@@ -586,6 +590,7 @@ class ReadBookViewModel(
             ReadBook.bookSource?.let {
                 it.enabled = false
                 appDb.bookSourceDao.update(it)
+                context.toastOnUi(R.string.disabled)
             }
         }
     }

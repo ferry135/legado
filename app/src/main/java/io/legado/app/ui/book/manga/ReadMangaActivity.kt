@@ -2,6 +2,7 @@ package io.legado.app.ui.book.manga
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -165,7 +166,7 @@ class ReadMangaActivity :
         ReadManga.register(this)
         upSystemUiVisibility(false)
         // 加载指示器随 ThemeStore 运行时染主色（原 app:indicatorColor=@color/primary 静态，DECISIONS §8 豁免2 收编）
-        binding.pbLoading.setIndicatorColor(primaryColor)
+        binding.pbLoading.indeterminateTintList = ColorStateList.valueOf(primaryColor)
         initRecyclerView()
         binding.tvRetry.setOnClickListener {
             binding.llLoading.isVisible = true
@@ -858,6 +859,17 @@ class ReadMangaActivity :
             }
 
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                scrollToNext()
+                return true
+            }
+
+            // S-Pen 遥控翻页（Manifest 已注册 next_page/prev_page → PAGE_DOWN/PAGE_UP）
+            KeyEvent.KEYCODE_PAGE_UP -> {
+                scrollToPrev()
+                return true
+            }
+
+            KeyEvent.KEYCODE_PAGE_DOWN -> {
                 scrollToNext()
                 return true
             }

@@ -17,7 +17,9 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.get
+import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.lifecycle.lifecycleScope
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener
@@ -134,6 +136,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
  * 阅读界面
@@ -158,10 +161,17 @@ class ReadBookActivity :
 
     private val tocActivity =
         registerForActivityResult(TocActivityResult()) {
-            it?.let {
+            if (it == null) {
+                // 未选章返回:恢复进目录前的自动翻页
+                if (autoPageBeforeToc) {
+                    autoPageStart()
+                }
+            } else {
                 viewModel.openChapter(it.first, it.second)
             }
+            autoPageBeforeToc = false
         }
+    private var autoPageBeforeToc: Boolean = false
     private val sourceEditActivity =
         registerForActivityResult(StartActivityContract(BookSourceEditActivity::class.java)) {
             if (it.resultCode == RESULT_OK) {
@@ -267,6 +277,15 @@ class ReadBookActivity :
         upScreenTimeOut()
         ReadBook.register(this)
         onBackPressedDispatcher.addCallback(this) {
+            // 弹层可见时先收层再退出
+            if (binding.readMenu.isVisible) {
+                binding.readMenu.runMenuOut()
+                return@addCallback
+            }
+            if (binding.searchMenu.bottomMenuVisible) {
+                binding.searchMenu.runMenuOut()
+                return@addCallback
+            }
             if (isShowingSearchResult) {
                 exitSearchMenu()
                 restoreLastBookProcess()
@@ -442,14 +461,9 @@ class ReadBookActivity :
                 }
             }
         }
-        lifecycleScope.launch {
-            menu.findItem(R.id.menu_get_progress)?.isVisible = withContext(IO) {
-                AppWebDav.isOk
-            }
-            menu.findItem(R.id.menu_cover_progress)?.isVisible = withContext(IO) {
-                AppWebDav.isOk
-            }
-        }
+        // 进度同步动作保持可见，未配置 WebDav 时点击给提示（G07-01）
+        menu.findItem(R.id.menu_get_progress)?.isVisible = true
+        menu.findItem(R.id.menu_cover_progress)?.isVisible = true
     }
 
     /**
@@ -548,6 +562,7 @@ class ReadBookActivity :
                 } else {
                     it.removeDelTag(Book.rubyTag)
                 }
+                ReadBook.saveRead()
                 refreshContentAll(it)
             }
 
@@ -558,6 +573,7 @@ class ReadBookActivity :
                 } else {
                     it.removeDelTag(Book.hTag)
                 }
+                ReadBook.saveRead()
                 refreshContentAll(it)
             }
 
@@ -584,9 +600,17 @@ class ReadBookActivity :
                         Book.imgStyleText,
                         Book.imgStyleSingle,
                     )
+                // 选项文案用本地化标签(G08-03),存储值仍为常量,选中索引不变
+                val imgStyleLabels =
+                    listOf(
+                        R.string.img_style_default,
+                        R.string.img_style_full,
+                        R.string.img_style_text,
+                        R.string.img_style_single,
+                    ).map { getString(it) }
                 selector(
                     R.string.image_style,
-                    imgStyles,
+                    imgStyleLabels,
                 ) { _, index ->
                     val imageStyle = imgStyles[index]
                     ReadBook.book?.setImageStyle(imageStyle)
@@ -598,14 +622,26 @@ class ReadBookActivity :
                 }
             }
 
-            R.id.menu_get_progress -> ReadBook.book?.let {
-                viewModel.syncBookProgress(it) { progress ->
-                    sureSyncProgress(progress)
+            R.id.menu_get_progress -> {
+                if (!AppWebDav.isOk) {
+                    toastOnUi("请先在备份设置中配置 WebDav")
+                } else {
+                    ReadBook.book?.let {
+                        viewModel.syncBookProgress(it) { progress ->
+                            sureSyncProgress(progress)
+                        }
+                    }
                 }
             }
 
-            R.id.menu_cover_progress -> ReadBook.book?.let {
-                ReadBook.uploadProgress { toastOnUi(R.string.upload_book_success) }
+            R.id.menu_cover_progress -> {
+                if (!AppWebDav.isOk) {
+                    toastOnUi("请先在备份设置中配置 WebDav")
+                } else {
+                    ReadBook.book?.let {
+                        ReadBook.uploadProgress { toastOnUi(R.string.upload_book_success) }
+                    }
+                }
             }
 
             R.id.menu_same_title_removed -> {
@@ -1134,11 +1170,15 @@ class ReadBookActivity :
         if (isAutoPage) {
             autoPageStop()
         } else {
-            binding.readView.autoPager.start()
-            binding.readMenu.setAutoPage(true)
-            screenTimeOut = -1L
-            screenOffTimerStart()
+            autoPageStart()
         }
+    }
+
+    private fun autoPageStart() {
+        binding.readView.autoPager.start()
+        binding.readMenu.setAutoPage(true)
+        screenTimeOut = -1L
+        screenOffTimerStart()
     }
 
     override fun autoPageStop() {
@@ -1179,6 +1219,7 @@ class ReadBookActivity :
      */
     override fun openChapterList() {
         ReadBook.book?.let {
+            autoPageBeforeToc = isAutoPage
             tocActivity.launch(it.bookUrl)
         }
     }
@@ -1204,7 +1245,13 @@ class ReadBookActivity :
      * 禁用书源
      */
     override fun disableSource() {
-        viewModel.disableSource()
+        alert(R.string.disable_book_source) {
+            setMessage(R.string.sure_del)
+            noButton()
+            okButton {
+                viewModel.disableSource()
+            }
+        }
     }
 
     /**
@@ -1432,6 +1479,7 @@ class ReadBookActivity :
                 if (AppConfig.readBarStyleFollowPage) {
                     postEvent(EventBus.UPDATE_READ_ACTION_BAR, true)
                 }
+                tipLowContrast(color)
             }
 
             TIP_COLOR -> {
@@ -1452,6 +1500,22 @@ class ReadBookActivity :
      * colorSelectDialog
      */
     override fun onDialogDismissed(dialogId: Int) = Unit
+
+    /**
+     * 自定义背景色与当前文字色对比度过低时提醒（G07-07，仅提醒不强制）
+     */
+    private fun tipLowContrast(bgColor: Int) {
+        val ratio =
+            ColorUtils.calculateContrast(
+                ReadBookConfig.durConfig.curTextColor(),
+                bgColor,
+            ).toFloat()
+        if (ratio < 3f) {
+            // 显式指定 Locale，避免隐式默认区域（detekt ImplicitDefaultLocale）
+            val ratioText = String.format(Locale.getDefault(), "%.1f", ratio)
+            toastOnUi("背景与文字颜色对比度过低($ratioText:1)，可能影响阅读")
+        }
+    }
 
     override fun onTocRegexDialogResult(tocRegex: String) {
         ReadBook.book?.let {

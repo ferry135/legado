@@ -27,7 +27,7 @@ interface BookmarkDao {
     @Query(
         """SELECT * FROM bookmarks 
         where bookName = :bookName and bookAuthor = :bookAuthor 
-        and chapterName like '%'||:key||'%' or content like '%'||:key||'%'
+        and (chapterName like '%'||:key||'%' or content like '%'||:key||'%' or bookText like '%'||:key||'%')
         order by chapterIndex""",
     )
     fun flowSearch(bookName: String, bookAuthor: String, key: String): Flow<List<Bookmark>>

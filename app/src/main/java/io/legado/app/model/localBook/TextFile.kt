@@ -34,6 +34,12 @@ class TextFile(
                 textFile = TextFile(book)
                 return textFile!!
             }
+            if (textFile?.charset != book.fileCharset()) {
+                // 字符集变了必须重建实例，否则仍会用构造时固化的旧字符集解码，
+                // 导致切换字符集后目录/正文要重启应用才会生效
+                textFile = TextFile(book)
+                return textFile!!
+            }
             textFile?.book = book
             return textFile!!
         }

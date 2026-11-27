@@ -88,10 +88,41 @@ object ReadBook : CoroutineScope by MainScope() {
     val preDownloadSemaphore = Semaphore(2)
     val executor = globalExecutor
 
+    /**
+     * 单章换源替换正文后的章节标题显示覆盖（G05-05）：
+     * 单章换源只把当前章节正文换成别的源的章节，章节定位（序号/URL/目录）保持不变，
+     * 阅读页标题栏却仍显示旧章节名，与正文错位。此处只覆盖「显示用标题」，
+     * 不改 Book.durChapterTitle（按标题重新定位章节的逻辑依赖它）与目录数据。
+     * 覆盖按章节序号生效：换章后序号不匹配即失效。
+     */
+    private var chapterTitleOverride: String? = null
+    private var chapterTitleOverrideIndex = -1
+
+    fun setChapterTitleOverride(
+        index: Int,
+        title: String,
+    ) {
+        chapterTitleOverrideIndex = index
+        chapterTitleOverride = title
+    }
+
+    fun clearChapterTitleOverride() {
+        chapterTitleOverrideIndex = -1
+        chapterTitleOverride = null
+    }
+
+    /**
+     * 换编码后正文长度会变，旧阅读位置 durChapterPos 可能越界，
+     * 待新正文排版完成后按新正文长度校正（越界才归零）
+     */
+    private var charsetChangedPending = false
+
     // KeySetView 需 API 24，minSdk 21 会崩：存量已知问题，并发容器统一替换后移除
     @SuppressLint("NewApi")
     fun resetData(book: Book) {
         ReadBook.book = book
+        // 换书时清掉单章换源的章节标题覆盖，避免串到新书同序号章节（G05-05）
+        clearChapterTitleOverride()
         readRecord.bookName = book.name
         readRecord.readTime = appDb.readRecordDao.getReadTime(book.name) ?: 0
         chapterSize = appDb.bookChapterDao.getChapterCount(book.bookUrl)
@@ -720,10 +751,12 @@ object ReadBook : CoroutineScope by MainScope() {
     ) {
         val contentProcessor = ContentProcessor.get(book.name, book.origin)
         val displayTitle =
-            chapter.getDisplayTitle(
-                contentProcessor.getTitleReplaceRules(),
-                book.getUseReplaceRule(),
-            )
+            chapterTitleOverride
+                ?.takeIf { chapter.index == chapterTitleOverrideIndex }
+                ?: chapter.getDisplayTitle(
+                    contentProcessor.getTitleReplaceRules(),
+                    book.getUseReplaceRule(),
+                )
         val contents =
             contentProcessor
                 .getContent(book, chapter, content, includeTitle = false)
@@ -756,6 +789,12 @@ object ReadBook : CoroutineScope by MainScope() {
                         }
                     }
                     callBack?.onLayoutPageCompleted(index, page)
+                }
+                if (charsetChangedPending) {
+                    // 换编码后正文长度变化，旧阅读位置可能越界：越界才归零，仍在范围内的位置保留
+                    val maxPos = textChapter.lastPage?.let { it.chapterPosition + it.charSize } ?: 0
+                    if (durChapterPos > maxPos) durChapterPos = 0
+                    charsetChangedPending = false
                 }
                 if (upContent) callBack?.upContent(offset, !available && resetPageOffset)
                 curPageChanged()
@@ -863,7 +902,17 @@ object ReadBook : CoroutineScope by MainScope() {
 
     fun setCharset(charset: String) {
         book?.let {
+            val charsetChanged = it.charset != charset
             it.charset = charset
+            if (charsetChanged) {
+                // 目录规则是对解码后文本匹配的正则，与编码无关：
+                // 保留用户手工选定的 book.tocUrl，不在此清空，
+                // 否则随 saveRead 落库后用户目录规则一次性丢失且无法恢复
+                // 旧编码下的正文偏移在新编码下可能越界，待新正文排版完成后校正（越界才归零）
+                charsetChangedPending = true
+            }
+            // 编码变了，旧正文缓存已失效，先清缓存再重载，否则重载仍读到旧编码内容
+            BookHelp.clearCache(it)
             callBack?.loadChapterList(it)
         }
         saveRead()

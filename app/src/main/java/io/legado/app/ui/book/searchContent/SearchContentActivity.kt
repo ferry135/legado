@@ -97,6 +97,10 @@ class SearchContentActivity :
             R.id.menu_enable_replace -> {
                 viewModel.replaceEnabled = !viewModel.replaceEnabled
                 item.isChecked = viewModel.replaceEnabled
+                // 勾选变化即以当前关键词重搜一次，替换净化立即作用于现有结果（G15-10）
+                if (viewModel.lastQuery.isNotBlank()) {
+                    startContentSearch(viewModel.lastQuery)
+                }
             }
         }
         return super.onCompatOptionsItemSelected(item)
@@ -247,6 +251,9 @@ class SearchContentActivity :
                             val noSearchResult =
                                 SearchResult(resultText = getString(R.string.search_content_empty))
                             binding.tvCurrentSearchInfo.post {
+                                // 0 结果时同步归零计数条，避免残留上一次搜索的旧值（G15-09）
+                                binding.tvCurrentSearchInfo.text =
+                                    this@SearchContentActivity.getString(R.string.search_content_size) + ": ${viewModel.searchResultCounts}"
                                 adapter.addItem(noSearchResult)
                             }
                         }

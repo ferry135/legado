@@ -10,8 +10,9 @@ object ContentHelp {
     private val RE_QUOT_ENTITY = """&quot;""".toRegex()
     private val RE_COLON_QUOTE = """[:：]['"‘”“]+""".toRegex()
     private val RE_QUOTE_GROUP = """["”“]+[\s]*["”“][\s"”“]*""".toRegex()
-    private val RE_INDENT = """[　\s]+""".toRegex()
-    private val RE_INDENT_CHAR = """[　\s]""".toRegex()
+
+    // 段内仅去除全角空格 U+3000，保留半角空格 U+0020，避免重排破坏英文单词间空格（G08-04）
+    private val RE_FULLWIDTH_SPACE = """　""".toRegex()
     private val RE_QUOTE_PAIR = """["”“]+[\s]*["”“]+""".toRegex()
     private val RE_QUOTE_PUNCT = """["”“]+(？。！?!~)["”“]+""".toRegex()
     private val RE_QUOTE_PUNCT_CHAR = """["”“]+(？。！?!~)([^"”“])""".toRegex()
@@ -48,16 +49,15 @@ object ContentHelp {
         //          章节的文本格式为章节标题-空行-首段，所以处理段落时需要略过第一行文本。
         buffer.append(" ")
         if (chapterName.trim { it <= ' ' } != p[0].trim { it <= ' ' }) {
-            // 去除段落内空格。unicode 3000 象形字间隔（中日韩符号和标点），不包含在\s内
-            buffer.append(p[0].replace(RE_INDENT, ""))
+            // 去段首缩进与全角空格，保留半角空格
+            buffer.append(p[0].trimStart().replace(RE_FULLWIDTH_SPACE, ""))
         }
 
         // 如果原文存在分段错误，需要把段落重新黏合
         for (i in 1 until p.size) {
             if (match(MARK_SENTENCES_END, buffer[buffer.length - 1])) buffer.append("\n")
-            // 段落开头以外的地方不应该有空格
-            // 去除段落内空格。unicode 3000 象形字间隔（中日韩符号和标点），不包含在\s内
-            buffer.append(p[i].replace(RE_INDENT_CHAR, ""))
+            // 去段首缩进与全角空格，保留段内半角空格（英文单词间空格）
+            buffer.append(p[i].trimStart().replace(RE_FULLWIDTH_SPACE, ""))
         }
         //     预分段预处理
         //         ”“处理为”\n“。

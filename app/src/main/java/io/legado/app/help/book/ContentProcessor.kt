@@ -30,6 +30,10 @@ class ContentProcessor private constructor(
         private val processors = ConcurrentHashMap<String, WeakReference<ContentProcessor>>()
         private val isAndroid8 = Build.VERSION.SDK_INT in 26..27
 
+        // 正文加载失败信息净化（G21-03）：失败页原文可能携带整页 HTML，剥离标签并截断
+        private val htmlTagRegex = Regex("<[^>]*>")
+        private const val errorMsgMaxLength = 200
+
         fun get(book: Book) = get(book.name, book.origin)
 
         fun get(
@@ -48,6 +52,24 @@ class ContentProcessor private constructor(
         fun upReplaceRules() {
             processors.forEach {
                 it.value.get()?.upReplaceRules()
+            }
+        }
+
+        /**
+         * 净化正文加载失败的错误信息：剥离 HTML 标签、合并空白、超长截断，
+         * 避免失败页原文（如验证码输错返回的 HTML）连同标签一起渲染进正文
+         */
+        fun sanitizeErrorMsg(msg: String?): String {
+            val plain =
+                (msg ?: return "未知错误")
+                    .replace(htmlTagRegex, " ")
+                    .replace(spaceRegex, " ")
+                    .trim()
+            if (plain.isEmpty()) return "书源返回异常"
+            return if (plain.length <= errorMsgMaxLength) {
+                plain
+            } else {
+                "${plain.take(errorMsgMaxLength)}…"
             }
         }
     }

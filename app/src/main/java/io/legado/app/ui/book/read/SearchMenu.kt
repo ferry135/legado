@@ -218,6 +218,8 @@ constructor(
                     binding.vwMenuBg.invisible()
                     binding.vwMenuBg.setOnClickListener { runMenuOut() }
 
+                    // 信息行收起后复位搜索态选中(G08-06):否则 isTextSelected 残留会吞掉下一次单击
+                    callBack.cancelSelect()
                     onMenuOutEnd?.invoke()
                     callBack.upSystemUiVisibility()
                 }

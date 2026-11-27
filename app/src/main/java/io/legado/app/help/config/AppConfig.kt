@@ -414,6 +414,13 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             appCtx.putPrefBoolean(PreferKey.tocCountWords, value)
         }
 
+    // 正文搜索页「搜索替换净化」勾选持久化（G15-10）；PreferKey.kt 归 B13，此处沿用裸字符串键先例
+    var searchContentReplaceEnabled: Boolean
+        get() = appCtx.getPrefBoolean("searchContentReplaceEnabled")
+        set(value) {
+            appCtx.putPrefBoolean("searchContentReplaceEnabled", value)
+        }
+
     var enableReadRecord: Boolean
         get() = appCtx.getPrefBoolean(PreferKey.enableReadRecord, true)
         set(value) {
@@ -601,11 +608,19 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             appCtx.putPrefBoolean(PreferKey.readBarStyleFollowPage, value)
         }
 
+    /**
+     * 书源编辑「规则框」默认最大行数（G20-07）：
+     * 规则框高度固定后，超出的行在框内惯性滚动（ScrollMultiAutoCompleteTextView 的溢出判定
+     * 依赖 maxLines），长规则不再把编辑页撑得很长、无法滑动到其它字段。
+     * 用户可在「其它设置-书源编辑框最大行数」调整，Int.MAX_VALUE 表示不限制。
+     */
+    const val defaultSourceEditMaxLine = 8
+
     var sourceEditMaxLine: Int
         get() {
-            val maxLine = appCtx.getPrefInt(PreferKey.sourceEditMaxLine, Int.MAX_VALUE)
-            if (maxLine < 10) {
-                return Int.MAX_VALUE
+            val maxLine = appCtx.getPrefInt(PreferKey.sourceEditMaxLine, defaultSourceEditMaxLine)
+            if (maxLine < 2) {
+                return defaultSourceEditMaxLine
             }
             return maxLine
         }

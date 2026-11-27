@@ -6,9 +6,11 @@ import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.SeekBar
 import androidx.appcompat.widget.TooltipCompat
@@ -64,6 +66,7 @@ import io.legado.app.utils.postEvent
 import io.legado.app.utils.printOnDebug
 import io.legado.app.utils.readBytes
 import io.legado.app.utils.readUri
+import io.legado.app.utils.setLightStatusBar
 import io.legado.app.utils.setSheetBackground
 import io.legado.app.utils.stackTraceStr
 import io.legado.app.utils.toastOnUi
@@ -214,7 +217,10 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
 
     @SuppressLint("InflateParams")
     private fun initData() = with(ReadBookConfig.durConfig) {
-        binding.tvName.text = name.ifBlank { "文字" }
+        // G09-04：空名统一兜底「文字」并回写，持久化/色板/导出文件名同一来源
+        // （原仅显示层兜底，readConfig.json 落盘仍为空串）
+        name = name.ifBlank { "文字" }
+        binding.tvName.text = name
         binding.swDarkStatusIcon.isChecked = curStatusIconDark()
         binding.swUnderline.isChecked = underline
         binding.sbBgAlpha.progress = bgAlpha
@@ -238,8 +244,10 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
                 customView { alertBinding.root }
                 okButton {
                     alertBinding.editView.text?.toString()?.let {
-                        binding.tvName.text = it
-                        ReadBookConfig.durConfig.name = it
+                        // G09-04：空名兜底「文字」，与 initData 持久化口径一致
+                        val name = it.ifBlank { "文字" }
+                        binding.tvName.text = name
+                        ReadBookConfig.durConfig.name = name
                     }
                 }
                 cancelButton()
@@ -258,38 +266,28 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
         }
         binding.swDarkStatusIcon.setOnCheckedChangeListener { _, isChecked ->
             setCurStatusIconDark(isChecked)
-            (activity as? ReadBookActivity)?.upSystemUiVisibility()
+            // G09-02：弹窗打开期间状态栏外观由弹窗窗口（Dialog 的 Window）持有，
+            // Activity 窗口的 setLightStatusBar 对弹窗期间的状态栏不生效（实测像素零变化）；
+            // 这里同时设置弹窗窗口与 Activity 窗口，保证开关即时生效
+            applyStatusIconDark()
         }
         binding.swUnderline.setOnCheckedChangeListener { _, isChecked ->
             underline = isChecked
             postEvent(EventBus.UP_CONFIG, arrayListOf(6, 9, 11))
         }
-        binding.tvTextColor.setOnClickListener {
-            ColorPickerDialog
-                .newBuilder()
-                .setColor(curTextColor())
-                .setShowAlphaSlider(false)
-                .setDialogType(ColorPickerDialog.TYPE_CUSTOM)
-                .setDialogId(TEXT_COLOR)
-                .show(requireActivity())
-        }
-        binding.tvBgColor.setOnClickListener {
-            val bgColor =
-                if (curBgType() == 0) {
-                    Color.parseColor(curBgStr())
-                } else {
-                    Color.parseColor("#015A86")
-                }
-            ColorPickerDialog
-                .newBuilder()
-                .setColor(bgColor)
-                .setShowAlphaSlider(false)
-                .setDialogType(ColorPickerDialog.TYPE_CUSTOM)
-                .setDialogId(BG_COLOR)
-                .show(requireActivity())
-        }
+        // 颜色行整行与右侧值胶囊（chip）同开取色器（G07-08：chip 点击无效修复）
+        // chip 内的色点/hex 文字各自挂监听：容器 ll*_color_chip 的 onClick 只在子控件
+        // 不消费触摸时才触发，而带 tooltip 的 TextView 会长按并吞掉短按
+        binding.tvTextColor.setOnClickListener { showTextColorPicker() }
+        binding.llTextColorChip.setOnClickListener { showTextColorPicker() }
+        binding.tvTextColorChip.setOnClickListener { showTextColorPicker() }
+        binding.vwTextDot.setOnClickListener { showTextColorPicker() }
+        binding.tvBgColor.setOnClickListener { showBgColorPicker() }
+        binding.llBgColorChip.setOnClickListener { showBgColorPicker() }
+        binding.tvBgColorChip.setOnClickListener { showBgColorPicker() }
+        binding.vwBgDot.setOnClickListener { showBgColorPicker() }
         // TooltipCompat.setTooltipText(tv_bg_color, text)（:228-230）随行容器化迁移至
-        // 值胶囊 TextView tv_bg_color_chip（行容器无 getText，编译会错），见 upColorChips()
+        // 颜色行容器（G07-08：挂值胶囊 TextView 会吞短按），见 upColorChips()
         binding.ivImport.setOnClickListener {
             selectImportDoc.launch {
                 mode = HandleFileContract.FILE
@@ -332,6 +330,68 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
     }
 
     /**
+     * G09-02：状态栏图标深浅即时刷新。
+     * 弹窗打开时状态栏外观由弹窗窗口（Dialog 的 Window）持有，只改 Activity 窗口无效
+     * （实测切换开关后状态栏像素零变化）；这里对弹窗窗口与 Activity 窗口同时设置
+     * （弹窗窗口逻辑与 utils/ActivityExtensions.kt 的 Activity.setLightStatusBar 同款），
+     * 关闭弹窗后仍由 Activity 的 upSystemUiVisibility 按 curStatusIconDark 收口。
+     */
+    @SuppressLint("ObsoleteSdkInt")
+    private fun applyStatusIconDark() {
+        val isDarkIcon = ReadBookConfig.durConfig.curStatusIconDark()
+        dialog?.window?.let { win ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                win.insetsController?.setSystemBarsAppearance(
+                    if (isDarkIcon) {
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    } else {
+                        0
+                    },
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                )
+            } else {
+                val decorView = win.decorView
+                val systemUiVisibility = decorView.systemUiVisibility
+                decorView.systemUiVisibility =
+                    if (isDarkIcon) {
+                        systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    } else {
+                        systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                    }
+            }
+        }
+        (activity as? ReadBookActivity)?.setLightStatusBar(isDarkIcon)
+    }
+
+    /** G07-08：颜色行与值胶囊同开文字取色器 */
+    private fun showTextColorPicker() {
+        ColorPickerDialog
+            .newBuilder()
+            .setColor(ReadBookConfig.durConfig.curTextColor())
+            .setShowAlphaSlider(false)
+            .setDialogType(ColorPickerDialog.TYPE_CUSTOM)
+            .setDialogId(TEXT_COLOR)
+            .show(requireActivity())
+    }
+
+    /** G07-08：颜色行与值胶囊同开背景取色器（bgType≠0 时以 #015A86 兜底，与原整行入口同源） */
+    private fun showBgColorPicker() {
+        val bgColor =
+            if (ReadBookConfig.durConfig.curBgType() == 0) {
+                Color.parseColor(ReadBookConfig.durConfig.curBgStr())
+            } else {
+                Color.parseColor("#015A86")
+            }
+        ColorPickerDialog
+            .newBuilder()
+            .setColor(bgColor)
+            .setShowAlphaSlider(false)
+            .setDialogType(ColorPickerDialog.TYPE_CUSTOM)
+            .setDialogId(BG_COLOR)
+            .show(requireActivity())
+    }
+
+    /**
      * read-bg-text-config#05「颜色行」：值胶囊显示当前色值 + 12dp 色点；bgType=0（纯色）时
      * 「背景颜色」值胶囊主色描边（.chip.act 1.5dp primary）指示当前模式（bgType=1/2 由图片
      * 列表选中环表达）；bgType≠0 时胶囊尾注「图片时不生效」显隐。取色器打开仍以 #015A86 兜底
@@ -365,8 +425,10 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
                         sheetInk.chip()
                     }
                 // 「既有绑定迁移」：原 TooltipCompat.setTooltipText(tv_bg_color, text)（:228-230）
-                // 迁移至值胶囊 TextView（行容器无 getText）
-                TooltipCompat.setTooltipText(tvBgColorChip, tvBgColorChip.text)
+                // 迁移至颜色行容器（G07-08：tooltip 挂在值胶囊 TextView 上会使其长按并吞掉
+                // 短按，点 hex 胶囊文字打不开取色器；改挂行容器，长按整行仍可看色值）
+                TooltipCompat.setTooltipText(tvTextColor, tvTextColorChip.text)
+                TooltipCompat.setTooltipText(tvBgColor, tvBgColorChip.text)
             }
         }
     }
