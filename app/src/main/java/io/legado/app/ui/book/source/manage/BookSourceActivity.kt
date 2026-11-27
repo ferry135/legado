@@ -12,9 +12,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.snackbar.Snackbar
@@ -52,7 +49,6 @@ import io.legado.app.utils.applyTint
 import io.legado.app.utils.cnCompare
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.flowWithLifecycleAndDatabaseChange
-import io.legado.app.utils.flowWithLifecycleAndDatabaseChangeFirst
 import io.legado.app.utils.hideSoftInput
 import io.legado.app.utils.isAbsUrl
 import io.legado.app.utils.launch
@@ -108,6 +104,11 @@ class BookSourceActivity :
     private var snackBar: Snackbar? = null
     private var showDuplicationSource = false
     private val hostMap = hashMapOf<String, String>()
+
+    /**
+     * 置顶/置底后待滚动到被移动源的位置，数据刷新后消费
+     */
+    private var pendingScrollOrigin: BookSourcePart? = null
     private val qrResult =
         registerForActivityResult(QrCodeResult()) {
             it ?: return@registerForActivityResult
@@ -138,20 +139,6 @@ class BookSourceActivity :
                 }
             }
         }
-    private val groupMenuLifecycleOwner =
-        object : LifecycleOwner {
-            private val registry = LifecycleRegistry(this)
-            override val lifecycle: Lifecycle get() = registry
-
-            fun onMenuOpened() {
-                registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            }
-
-            fun onMenuClosed() {
-                registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-            }
-        }
-
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         initRecyclerView()
         initSearchView()
@@ -426,6 +413,14 @@ class BookSourceActivity :
                         itemTouchCallback.isCanDrag =
                             sort == BookSourceSort.Default &&
                             !showDuplicationSource
+                        pendingScrollOrigin?.let { origin ->
+                            val position =
+                                data.indexOfFirst { it.bookSourceUrl == origin.bookSourceUrl }
+                            if (position >= 0) {
+                                binding.recyclerView.scrollToPosition(position)
+                            }
+                            pendingScrollOrigin = null
+                        }
                         delay(500)
                     }
             }
@@ -437,9 +432,6 @@ class BookSourceActivity :
                 .flowGroups()
                 .flowWithLifecycleAndDatabaseChange(
                     lifecycle,
-                    table = AppDatabase.BOOK_SOURCE_TABLE_NAME,
-                ).flowWithLifecycleAndDatabaseChangeFirst(
-                    groupMenuLifecycleOwner.lifecycle,
                     table = AppDatabase.BOOK_SOURCE_TABLE_NAME,
                 ).conflate()
                 .distinctUntilChanged()
@@ -471,26 +463,6 @@ class BookSourceActivity :
         }
     }
 
-    override fun onMenuOpened(
-        featureId: Int,
-        menu: Menu,
-    ): Boolean {
-        if (menu === groupMenu) {
-            groupMenuLifecycleOwner.onMenuOpened()
-        }
-        return super.onMenuOpened(featureId, menu)
-    }
-
-    override fun onPanelClosed(
-        featureId: Int,
-        menu: Menu,
-    ) {
-        super.onPanelClosed(featureId, menu)
-        if (menu === groupMenu) {
-            groupMenuLifecycleOwner.onMenuClosed()
-        }
-    }
-
     private fun initSelectActionBar() {
         binding.selectActionBar.setMainActionText(R.string.delete)
         binding.selectActionBar.inflateMenu(R.menu.book_source_sel)
@@ -505,8 +477,14 @@ class BookSourceActivity :
             R.id.menu_enable_explore -> viewModel.enableSelectExplore(adapter.selection)
             R.id.menu_disable_explore -> viewModel.disableSelectExplore(adapter.selection)
             R.id.menu_check_source -> checkSource()
-            R.id.menu_top_sel -> viewModel.topSource(*adapter.selection.toTypedArray())
-            R.id.menu_bottom_sel -> viewModel.bottomSource(*adapter.selection.toTypedArray())
+            R.id.menu_top_sel -> {
+                pendingScrollOrigin = adapter.selection.firstOrNull()
+                viewModel.topSource(*adapter.selection.toTypedArray())
+            }
+            R.id.menu_bottom_sel -> {
+                pendingScrollOrigin = adapter.selection.firstOrNull()
+                viewModel.bottomSource(*adapter.selection.toTypedArray())
+            }
             R.id.menu_add_group -> selectionAddToGroups()
             R.id.menu_remove_group -> selectionRemoveFromGroups()
             R.id.menu_export_selection ->
@@ -570,6 +548,8 @@ class BookSourceActivity :
                 neutralButton(R.string.check_source_config)
                 cancelButton()
             }
+        // G19-02：输入法弹出时窗口平移而非收缩，确定按钮保持可见可点
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         // 手动设置监听 避免点击打开校验设置后对话框关闭
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
             showDialogFragment<CheckSourceConfig>()
@@ -587,23 +567,26 @@ class BookSourceActivity :
 
     @SuppressLint("InflateParams")
     private fun selectionAddToGroups() {
-        alert(titleResource = R.string.add_group) {
-            val alertBinding =
-                DialogEditTextBinding.inflate(layoutInflater).apply {
-                    editView.setHint(R.string.group_name)
-                    editView.setFilterValues(groups.toList())
-                    editView.dropDownHeight = 180.dpToPx()
-                }
-            customView { alertBinding.root }
-            okButton {
-                alertBinding.editView.text?.toString()?.let {
-                    if (it.isNotEmpty()) {
-                        viewModel.selectionAddToGroups(adapter.selection, it)
+        val dialog =
+            alert(titleResource = R.string.add_group) {
+                val alertBinding =
+                    DialogEditTextBinding.inflate(layoutInflater).apply {
+                        editView.setHint(R.string.group_name)
+                        editView.setFilterValues(groups.toList())
+                        editView.dropDownHeight = 180.dpToPx()
+                    }
+                customView { alertBinding.root }
+                okButton {
+                    alertBinding.editView.text?.toString()?.let {
+                        if (it.isNotEmpty()) {
+                            viewModel.selectionAddToGroups(adapter.selection, it)
+                        }
                     }
                 }
+                cancelButton()
             }
-            cancelButton()
-        }
+        // G19-02：输入法弹出时窗口平移而非收缩，确定按钮保持可见可点
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
     }
 
     @SuppressLint("InflateParams")
@@ -669,14 +652,31 @@ class BookSourceActivity :
 
     override fun observeLiveBus() {
         observeEvent<String>(EventBus.CHECK_SOURCE) { msg ->
-            snackBar?.setText(msg) ?: let {
+            if (snackBar?.isShownOrQueued == true) {
+                snackBar?.setText(msg)
+            } else {
+                snackBar?.dismiss()
                 snackBar =
                     Snackbar
                         .make(binding.root, msg, Snackbar.LENGTH_INDEFINITE)
                         .setAction(R.string.cancel) {
                             CheckSource.stop(this)
                             Debug.finishChecking()
-                        }.apply { show() }
+                        }.apply {
+                            addCallback(
+                                object : Snackbar.Callback() {
+                                    override fun onDismissed(
+                                        transientBottomBar: Snackbar?,
+                                        event: Int,
+                                    ) {
+                                        if (snackBar === transientBottomBar) {
+                                            snackBar = null
+                                        }
+                                    }
+                                },
+                            )
+                            show()
+                        }
             }
         }
         observeEvent<Int>(EventBus.CHECK_SOURCE_DONE) {
@@ -793,6 +793,7 @@ class BookSourceActivity :
     }
 
     override fun toTop(bookSource: BookSourcePart) {
+        pendingScrollOrigin = bookSource
         if (sortAscending) {
             viewModel.topSource(bookSource)
         } else {
@@ -801,6 +802,7 @@ class BookSourceActivity :
     }
 
     override fun toBottom(bookSource: BookSourcePart) {
+        pendingScrollOrigin = bookSource
         if (sortAscending) {
             viewModel.bottomSource(bookSource)
         } else {

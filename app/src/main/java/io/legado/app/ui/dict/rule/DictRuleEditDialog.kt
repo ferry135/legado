@@ -13,6 +13,7 @@ import io.legado.app.base.BaseViewModel
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.DictRule
 import io.legado.app.databinding.DialogDictRuleEditBinding
+import io.legado.app.exception.NoStackTraceException
 import io.legado.app.utils.*
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
@@ -45,8 +46,13 @@ class DictRuleEditDialog() :
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.menu_save -> viewModel.save(getDictRule()) {
-                dismissAllowingStateLoss()
+            R.id.menu_save -> {
+                val dictRule = getDictRule()
+                if (checkValid(dictRule)) {
+                    viewModel.save(dictRule) {
+                        dismissAllowingStateLoss()
+                    }
+                }
             }
             R.id.menu_copy_rule -> viewModel.copyRule(getDictRule())
             R.id.menu_paste_rule -> viewModel.pasteRule {
@@ -70,6 +76,14 @@ class DictRuleEditDialog() :
         return dictRule
     }
 
+    private fun checkValid(dictRule: DictRule): Boolean {
+        if (dictRule.name.isBlank()) {
+            toastOnUi("名称不能为空")
+            return false
+        }
+        return true
+    }
+
     class DictRuleEditViewModel(application: Application) : BaseViewModel(application) {
 
         var dictRule: DictRule? = null
@@ -86,13 +100,21 @@ class DictRuleEditDialog() :
 
         fun save(newDictRule: DictRule, onFinally: () -> Unit) {
             execute {
+                if (newDictRule.name != dictRule?.name) {
+                    // 名称为主键，改名前先查重，避免删旧后插入冲突丢失原规则
+                    appDb.dictRuleDao.getByName(newDictRule.name)?.let {
+                        throw NoStackTraceException("规则名已存在")
+                    }
+                }
                 dictRule?.let {
                     appDb.dictRuleDao.delete(it)
                 }
                 appDb.dictRuleDao.insert(newDictRule)
                 dictRule = newDictRule
-            }.onFinally {
+            }.onSuccess {
                 onFinally.invoke()
+            }.onError {
+                context.toastOnUi(it.localizedMessage ?: "Error")
             }
         }
 

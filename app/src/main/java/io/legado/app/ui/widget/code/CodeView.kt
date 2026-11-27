@@ -89,7 +89,8 @@ class CodeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         setTokenizer(mAutoCompleteTokenizer)
         filters = arrayOf(
             InputFilter { source, start, end, dest, dStart, dEnd ->
-                if (modified && end - start == 1 && start < source.length && dStart < dest.length) {
+                // G20-05：dStart <= dest.length 允许文末回车触发自动缩进
+                if (modified && end - start == 1 && start < source.length && dStart <= dest.length) {
                     val c = source[start]
                     if (c == '\n') {
                         return@InputFilter autoIndent(source, dest, dStart, dEnd)
@@ -143,7 +144,8 @@ class CodeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
             --iStart
         }
         if (iStart > -1) {
-            val charAtCursor = dest[dStart]
+            // G20-05：文末回车时 dStart == dest.length 无光标后字符，视作换行跳过注释续行
+            val charAtCursor = dest.getOrNull(dStart) ?: '\n'
             var iEnd: Int = ++iStart
             while (iEnd < dEnd) {
                 val c = dest[iEnd]

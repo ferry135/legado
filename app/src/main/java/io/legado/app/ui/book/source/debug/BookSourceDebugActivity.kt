@@ -10,6 +10,7 @@ import androidx.appcompat.widget.SearchView
 import androidx.lifecycle.lifecycleScope
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
+import io.legado.app.data.entities.rule.ExploreKind
 import io.legado.app.databinding.ActivitySourceDebugBinding
 import io.legado.app.help.source.clearExploreKindsCache
 import io.legado.app.help.source.exploreKinds
@@ -27,7 +28,6 @@ import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.launch
 import splitties.views.onClick
-import splitties.views.onLongClick
 
 class BookSourceDebugActivity : VMBaseActivity<ActivitySourceDebugBinding, BookSourceDebugModel>() {
     override val binding by viewBinding(ActivitySourceDebugBinding::inflate)
@@ -37,6 +37,11 @@ class BookSourceDebugActivity : VMBaseActivity<ActivitySourceDebugBinding, BookS
     private val searchView: SearchView by lazy {
         binding.titleBar.findViewById(R.id.search_view)
     }
+
+    /**
+     * 发现分类列表，异步加载；长按「发现」chip 时由此弹出「选择发现」（G20-01）
+     */
+    private var exploreKinds: List<ExploreKind>? = null
     private val qrCodeResult =
         registerForActivityResult(QrCodeResult()) {
             it?.let {
@@ -107,6 +112,21 @@ class BookSourceDebugActivity : VMBaseActivity<ActivitySourceDebugBinding, BookS
                 searchView.setQuery(binding.textFx.text, true)
             }
         }
+        // G20-01：长按选择发现注册移出异步加载流程，加载失败/为空时仍可用（原生监听，确保可长按）
+        binding.textFx.isLongClickable = true
+        binding.textFx.setOnLongClickListener {
+            exploreKinds
+                ?.takeIf { kinds -> kinds.isNotEmpty() }
+                ?.map { kind -> kind.title ?: "" }
+                ?.let { titles ->
+                    selector("选择发现", titles) { _, index ->
+                        val explore = exploreKinds!![index]
+                        binding.textFx.text = "${explore.title}::${explore.url}"
+                        searchView.setQuery(binding.textFx.text, true)
+                    }
+                }
+            true
+        }
         binding.textInfo.onClick {
             if (!searchView.query.isNullOrBlank()) {
                 searchView.setQuery(searchView.query, true)
@@ -127,6 +147,7 @@ class BookSourceDebugActivity : VMBaseActivity<ActivitySourceDebugBinding, BookS
                 viewModel.bookSource?.exploreKinds()?.filter {
                     !it.url.isNullOrBlank()
                 }
+            this@BookSourceDebugActivity.exploreKinds = exploreKinds
             exploreKinds?.firstOrNull()?.let {
                 binding.textFx.text = "${it.title}::${it.url}"
                 if (it.title.startsWith("ERROR:")) {
@@ -135,17 +156,6 @@ class BookSourceDebugActivity : VMBaseActivity<ActivitySourceDebugBinding, BookS
                     )
                     openOrCloseHelp(false)
                     searchView.clearFocus()
-                    return@launch
-                }
-            }
-            @Suppress("USELESS_ELVIS")
-            exploreKinds?.map { it.title ?: "" }?.let { exploreKindTitles ->
-                binding.textFx.onLongClick {
-                    selector("选择发现", exploreKindTitles) { _, index ->
-                        val explore = exploreKinds[index]
-                        binding.textFx.text = "${explore.title}::${explore.url}"
-                        searchView.setQuery(binding.textFx.text, true)
-                    }
                 }
             }
         }

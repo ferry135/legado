@@ -10,6 +10,7 @@ import io.legado.app.ui.browser.WebViewActivity
 import io.legado.app.utils.isMainThread
 import io.legado.app.utils.startActivity
 import splitties.init.appCtx
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.LockSupport
 import kotlin.time.Duration.Companion.minutes
 
@@ -18,10 +19,40 @@ import kotlin.time.Duration.Companion.minutes
  */
 object SourceVerificationHelp {
     private val waitTime = 1.minutes.inWholeNanoseconds
+    private val successCacheTTL = 5.minutes.inWholeMilliseconds
+
+    // G21-04：会话级验证结果缓存（sourceKey → imageUrl → 结果+过期时间），
+    // 预加载/连续翻页命中缓存直接返回，不再连环弹出验证码对话框
+    // 用 ConcurrentHashMap：正文加载线程的作废/续期与等待用户输入的线程并发访问
+    private val successResultCache =
+        ConcurrentHashMap<String, ConcurrentHashMap<String, Pair<String, Long>>>()
 
     private fun getVerificationResultKey(source: BaseSource) = getVerificationResultKey(source.getKey())
 
     private fun getVerificationResultKey(sourceKey: String) = "${sourceKey}_verificationResult"
+
+    /**
+     * G21-04：作废某源已缓存的验证结果。
+     * 正文加载失败说明本次验证码可能无效（输错/过期），此时必须作废缓存，
+     * 否则后续章节会静默复用同一个错误验证码、无法重新输码。
+     */
+    fun invalidateResult(sourceKey: String) {
+        if (successResultCache.remove(sourceKey) != null) {
+            AppLog.putDebug("验证结果缓存已作废:$sourceKey")
+        }
+    }
+
+    /**
+     * G21-04：正文加载成功，确认本次验证码有效，续期缓存有效期
+     */
+    fun confirmResult(sourceKey: String) {
+        val cache = successResultCache[sourceKey] ?: return
+        val expireAt = System.currentTimeMillis() + successCacheTTL
+        cache.keys.toList().forEach { key ->
+            val result = cache[key]?.first ?: return@forEach
+            cache[key] = result to expireAt
+        }
+    }
 
     /**
      * 获取书源验证结果
@@ -39,6 +70,15 @@ object SourceVerificationHelp {
             ?: throw NoStackTraceException("getVerificationResult parameter source cannot be null")
         require(url.length < 64 * 1024) { "getVerificationResult parameter url too long" }
         check(!isMainThread) { "getVerificationResult must be called on a background thread" }
+
+        val sourceKey = source.getKey()
+        successResultCache[sourceKey]?.get(url)?.let { (result, expireAt) ->
+            if (System.currentTimeMillis() < expireAt) {
+                AppLog.putDebug("验证结果缓存命中:${source.getTag()}")
+                return result
+            }
+            successResultCache[sourceKey]?.remove(url)
+        }
 
         clearResult(source.getKey())
 
@@ -63,11 +103,17 @@ object SourceVerificationHelp {
             LockSupport.parkNanos(this, waitTime)
         }
 
-        return getResult(source.getKey())!!.let {
-            it.ifBlank {
-                throw NoStackTraceException("验证结果为空")
+        val result =
+            getResult(source.getKey())!!.let {
+                it.ifBlank {
+                    throw NoStackTraceException("验证结果为空")
+                }
             }
-        }
+        // G21-04：缓存本次结果（取消/失败为空串，不缓存）；
+        // 若随后正文加载失败（验证码无效），由 invalidateResult 作废缓存并重新弹窗
+        val successCache = successResultCache.getOrPut(sourceKey) { ConcurrentHashMap() }
+        successCache[url] = result to (System.currentTimeMillis() + successCacheTTL)
+        return result
     }
 
     /**

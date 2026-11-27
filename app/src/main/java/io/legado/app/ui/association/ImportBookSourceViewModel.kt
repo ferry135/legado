@@ -171,7 +171,9 @@ class ImportBookSourceViewModel(
                 mText.isUri() -> {
                     val uri = Uri.parse(mText)
                     uri.inputStream(context).getOrThrow().use { inputS ->
-                        GSON.fromJsonArray<BookSource>(inputS).getOrThrow().let {
+                        val bodyText = inputS.bufferedReader(Charsets.UTF_8).readText()
+                        // G21-02：单对象 JSON 自动包装为数组，不再抛 gson 原始异常
+                        GSON.fromJsonArray<BookSource>(bodyText.wrapSingleObject()).getOrThrow().let {
                             val source = it.firstOrNull() ?: return@let
                             if (source.bookSourceUrl.isEmpty()) {
                                 throw NoStackTraceException("不是书源")
@@ -184,11 +186,23 @@ class ImportBookSourceViewModel(
                 else -> throw NoStackTraceException(context.getString(R.string.wrong_format))
             }
         }.onError {
-            errorLiveData.postValue("ImportError:${it.localizedMessage}")
+            // G21-02：报错文案友好化，原始异常入日志
+            errorLiveData.postValue(importErrorMsg(it))
             AppLog.put("ImportError:${it.localizedMessage}", it)
         }.onSuccess {
             comparisonSource()
         }
+    }
+
+    /**
+     * G21-02：导入失败文案友好化（NoStackTraceException 保留原始提示，其余给通用提示）
+     */
+    private fun importErrorMsg(e: Throwable): String = when (e) {
+        is NoStackTraceException ->
+            e.localizedMessage
+                ?: context.getString(R.string.wrong_format)
+
+        else -> "格式不对：应为 JSON 数组或单对象"
     }
 
     private suspend fun importSourceUrl(url: String) {
@@ -203,7 +217,9 @@ class ImportBookSourceViewModel(
             }.decompressed()
             .byteStream()
             .use {
-                GSON.fromJsonArray<BookSource>(it).getOrThrow().let { list ->
+                val bodyText = it.bufferedReader(Charsets.UTF_8).readText()
+                // G25-02：URL 指向单对象书源 JSON 时自动包装为数组
+                GSON.fromJsonArray<BookSource>(bodyText.wrapSingleObject()).getOrThrow().let { list ->
                     val source = list.firstOrNull() ?: return@let
                     if (source.bookSourceUrl.isEmpty()) {
                         throw NoStackTraceException("不是书源")
@@ -211,6 +227,14 @@ class ImportBookSourceViewModel(
                     allSources.addAll(list)
                 }
             }
+    }
+
+    /**
+     * G21-02/G25-02：单对象 JSON 包装为数组，其余原样返回
+     */
+    private fun String.wrapSingleObject(): String {
+        val mText = trim()
+        return if (mText.isJsonObject()) "[$mText]" else this
     }
 
     private fun comparisonSource() {

@@ -177,7 +177,9 @@ class SourceLoginDialog : BaseDialogFragment(R.layout.dialog_login, true) {
         loginData: HashMap<String, String>,
     ) {
         lifecycleScope.launch(IO) {
-            if (loginData.isEmpty()) {
+            // G21-01：表单全空视为空表单，仅清除登录信息，不再执行 JS 登录
+            val hasInput = loginData.values.any { it.isNotBlank() }
+            if (!hasInput) {
                 source.removeLoginInfo()
                 withContext(Main) {
                     dismiss()
@@ -193,7 +195,8 @@ class SourceLoginDialog : BaseDialogFragment(R.layout.dialog_login, true) {
                     }
                 } catch (e: Exception) {
                     AppLog.put("登录出错\n${e.localizedMessage}", e)
-                    context?.toastOnUi("登录出错\n${e.localizedMessage}")
+                    // G21-01：JS 异常包装为友好文案，不弹 Rhino 原始异常
+                    context?.toastOnUi("登录失败，请检查登录脚本/表单")
                     e.printOnDebug()
                 }
             }

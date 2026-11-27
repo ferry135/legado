@@ -11,6 +11,7 @@ import io.legado.app.exception.ContentEmptyException
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.source.SourceVerificationHelp
 import io.legado.app.model.Debug
 import io.legado.app.model.analyzeRule.AnalyzeRule
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setChapter
@@ -20,6 +21,7 @@ import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.mapAsync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flow
 import org.apache.commons.text.StringEscapeUtils
@@ -32,6 +34,42 @@ import kotlin.coroutines.coroutineContext
 object BookContent {
     @Throws(Exception::class)
     suspend fun analyzeContent(
+        bookSource: BookSource,
+        book: Book,
+        bookChapter: BookChapter,
+        baseUrl: String,
+        redirectUrl: String,
+        body: String?,
+        nextChapterUrl: String?,
+        needSave: Boolean = true,
+    ): String {
+        try {
+            val content =
+                analyzeContentInternal(
+                    bookSource,
+                    book,
+                    bookChapter,
+                    baseUrl,
+                    redirectUrl,
+                    body,
+                    nextChapterUrl,
+                    needSave,
+                )
+            // G21-04：正文加载成功 → 本次验证码有效，续期缓存有效期
+            SourceVerificationHelp.confirmResult(bookSource.getKey())
+            return content
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // G21-04：正文加载失败 → 验证码可能输错/过期，作废缓存，
+            // 使下一章重新弹出验证码对话框（否则会静默复用同一个错误验证码）
+            SourceVerificationHelp.invalidateResult(bookSource.getKey())
+            throw e
+        }
+    }
+
+    @Throws(Exception::class)
+    private suspend fun analyzeContentInternal(
         bookSource: BookSource,
         book: Book,
         bookChapter: BookChapter,

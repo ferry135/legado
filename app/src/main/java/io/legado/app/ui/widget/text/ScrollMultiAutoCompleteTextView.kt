@@ -107,8 +107,17 @@ constructor(
         initOffsetHeight()
     }
 
+    /**
+     * G20-07：内容是否溢出可视区域（需要在框内滚动）。
+     * 1) maxLines 限高时：lineCount > maxLines 即溢出；
+     * 2) 固定高度容器（如代码查看弹窗 match_parent）时：实际内容高度 - 控件高度 > 0 即溢出。
+     * 旧逻辑只看 lineCount > maxLines，maxLines 未设（默认 Int.MAX_VALUE）时恒为假，
+     * 导致框内惯性滚动永不启用。
+     */
+    private fun isContentOverflow(): Boolean = lineCount > maxLines || mOffsetHeight > 0
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (lineCount > maxLines) {
+        if (isContentOverflow()) {
             gestureDetector.onTouchEvent(event)
         }
         velocityTracker.addMovement(event)
@@ -160,7 +169,7 @@ constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val result = super.onTouchEvent(event)
         // 如果是需要拦截，则再拦截，这个方法会在onScrollChanged方法之后再调用一次
-        if (disallowIntercept && lineCount > maxLines) {
+        if (disallowIntercept && isContentOverflow()) {
             parent.requestDisallowInterceptTouchEvent(true)
         }
 

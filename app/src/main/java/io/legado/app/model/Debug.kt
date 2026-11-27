@@ -127,7 +127,7 @@ object Debug {
                 val book = Book()
                 book.origin = bookSource.bookSourceUrl
                 book.tocUrl = url
-                log(bookSource.bookSourceUrl, "⇒开始访目录页:$url")
+                log(bookSource.bookSourceUrl, "⇒开始访问目录页:$url")
                 tocDebug(scope, bookSource, book)
             }
 
@@ -135,7 +135,7 @@ object Debug {
                 val url = key.substring(2)
                 val book = Book()
                 book.origin = bookSource.bookSourceUrl
-                log(bookSource.bookSourceUrl, "⇒开始访正文页:$url")
+                log(bookSource.bookSourceUrl, "⇒开始访问正文页:$url")
                 val chapter = BookChapter()
                 chapter.title = "调试"
                 chapter.url = url

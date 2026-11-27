@@ -164,7 +164,8 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <!-- 确认保留运行时 accentColor（AccentTextView 运行时着色体系，MASTER §4 不固化主色） -->
+        <!-- 确认保留运行时 accentColor（AccentTextView 运行时着色体系，MASTER §4 不固化主色）；
+             G19-07：文案取 android.R.string.ok 与关键字弹窗 okButton 一致（均显示「确定」） -->
         <io.legado.app.ui.widget.text.AccentTextView
             android:id="@+id/tv_ok"
             android:layout_width="wrap_content"
@@ -174,7 +175,7 @@
             android:minHeight="48dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="@string/ok"
+            android:text="@android:string/ok"
             android:textSize="14sp"
             android:textStyle="bold" />
 

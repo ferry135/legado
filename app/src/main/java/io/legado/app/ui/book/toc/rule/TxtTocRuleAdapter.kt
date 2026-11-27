@@ -103,6 +103,12 @@ class TxtTocRuleAdapter(
                     }
                 }
             }
+            // G24-02: 禁用规则行文字/图标降色，便于一眼区分
+            val alpha = if (item.enable) 1f else 0.45f
+            cbSource.alpha = alpha
+            titleExample.alpha = alpha
+            ivEdit.alpha = alpha
+            ivMenuMore.alpha = alpha
         }
     }
 
@@ -185,6 +191,19 @@ class TxtTocRuleAdapter(
         callBack.upCountView()
     }
 
+    // G24-03: 置顶/置底本地立即重排，不等 flow 重查
+    fun moveItemToEdge(item: TxtTocRule, toTop: Boolean) {
+        val items = getItems().toMutableList()
+        if (items.remove(item)) {
+            if (toTop) {
+                items.add(0, item)
+            } else {
+                items.add(item)
+            }
+            setItems(items)
+        }
+    }
+
     override fun swap(
         srcPosition: Int,
         targetPosition: Int,
@@ -193,7 +212,15 @@ class TxtTocRuleAdapter(
         val targetItem = getItem(targetPosition)
         if (srcItem != null && targetItem != null) {
             if (srcItem.serialNumber == targetItem.serialNumber) {
-                callBack.upOrder()
+                // G16-03: 同号（重复导入等产生）分支先去重 serialNumber，按交换方向赋不同号并落库，
+                // 不再回调 upOrder 全表重排，避免重复号导致重排后列表顺序漂移
+                if (srcPosition < targetPosition) {
+                    srcItem.serialNumber = targetItem.serialNumber + 1
+                } else {
+                    targetItem.serialNumber = srcItem.serialNumber + 1
+                }
+                movedItems.add(srcItem)
+                movedItems.add(targetItem)
             } else {
                 val srcOrder = srcItem.serialNumber
                 srcItem.serialNumber = targetItem.serialNumber

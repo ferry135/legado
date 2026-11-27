@@ -162,7 +162,9 @@ class OtherConfigFragment :
                 NumberPickerDialog(requireContext())
                     .setTitle(getString(R.string.source_edit_text_max_line))
                     .setMaxValue(Int.MAX_VALUE)
-                    .setMinValue(10)
+                    // G20-07：下限 2，需 ≤ 默认值 AppConfig.defaultSourceEditMaxLine（8），
+                    // 否则选择器无法显示当前值
+                    .setMinValue(2)
                     .setValue(AppConfig.sourceEditMaxLine)
                     .show {
                         AppConfig.sourceEditMaxLine = it

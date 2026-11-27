@@ -97,10 +97,16 @@ interface BookSourceDao {
     )
     fun flowNoGroup(): Flow<List<BookSourcePart>>
 
-    @Query("select * from book_sources_part where enabledExplore = 1 order by customOrder asc")
+    @Query(
+        """select * from book_sources_part 
+        where enabledExplore = 1 and hasExploreUrl = 1 order by customOrder asc""",
+    )
     fun flowEnabledExplore(): Flow<List<BookSourcePart>>
 
-    @Query("select * from book_sources_part where enabledExplore = 0 order by customOrder asc")
+    @Query(
+        """select * from book_sources_part 
+        where enabledExplore = 0 and hasExploreUrl = 1 order by customOrder asc""",
+    )
     fun flowDisabledExplore(): Flow<List<BookSourcePart>>
 
     @Query(
@@ -214,10 +220,18 @@ interface BookSourceDao {
     )
     val allNoGroup: List<BookSource>
 
-    @get:Query("select * from book_sources where enabledExplore = 1 order by customOrder")
+    @get:Query(
+        """select * from book_sources 
+        where enabledExplore = 1 and exploreUrl is not null and trim(exploreUrl) <> '' 
+        order by customOrder""",
+    )
     val allEnabledExplore: List<BookSource>
 
-    @get:Query("select * from book_sources where enabledExplore = 0 order by customOrder")
+    @get:Query(
+        """select * from book_sources 
+        where enabledExplore = 0 and exploreUrl is not null and trim(exploreUrl) <> '' 
+        order by customOrder""",
+    )
     val allDisabledExplore: List<BookSource>
 
     @get:Query("select * from book_sources where loginUrl is not null and loginUrl != ''")

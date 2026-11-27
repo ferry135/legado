@@ -2,11 +2,14 @@ package io.legado.app.ui.book.toc.rule
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.view.GestureDetector
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import androidx.activity.viewModels
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppLog
@@ -26,6 +29,7 @@ import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.ACache
 import io.legado.app.utils.GSON
+import io.legado.app.utils.dpToPx
 import io.legado.app.utils.isAbsUrl
 import io.legado.app.utils.launch
 import io.legado.app.utils.launchCollectWithLifecycle
@@ -108,8 +112,34 @@ class TxtTocRuleActivity :
         dragSelectTouchHelper.activeSlideSelect()
         // Note: need judge selection first, so add ItemTouchHelper after it.
         val itemTouchCallback = ItemTouchCallback(adapter)
-        itemTouchCallback.isCanDrag = true
-        ItemTouchHelper(itemTouchCallback).attachToRecyclerView(binding.recyclerView)
+        // G16-03: 关闭 ItemTouchHelper 自带长按拖拽，改为仅允许从行中部启动，
+        // 避免左缘 16~50dp 连选热区内长按误触拖拽引发行交换与全表重排
+        itemTouchCallback.isCanDrag = false
+        val itemTouchHelper = ItemTouchHelper(itemTouchCallback)
+        itemTouchHelper.attachToRecyclerView(binding.recyclerView)
+        val slideAreaEnd = 50f.dpToPx()
+        val longPressDetector = GestureDetector(
+            this@TxtTocRuleActivity,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onLongPress(e: MotionEvent) {
+                    if (e.x <= slideAreaEnd) {
+                        return
+                    }
+                    recyclerView.findChildViewUnder(e.x, e.y)?.let {
+                        itemTouchHelper.startDrag(recyclerView.getChildViewHolder(it))
+                    }
+                }
+            },
+        )
+        recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(
+                rv: RecyclerView,
+                e: MotionEvent,
+            ): Boolean {
+                longPressDetector.onTouchEvent(e)
+                return false
+            }
+        })
     }
 
     private fun initBottomActionBar() {
@@ -194,10 +224,13 @@ class TxtTocRuleActivity :
 
     override fun toTop(source: TxtTocRule) {
         viewModel.toTop(source)
+        // G24-03: 本地立即重排，不等 flow 重查（DB 更新后重查有 1~2s 延迟）
+        adapter.moveItemToEdge(source, toTop = true)
     }
 
     override fun toBottom(source: TxtTocRule) {
         viewModel.toBottom(source)
+        adapter.moveItemToEdge(source, toTop = false)
     }
 
     override fun upOrder() {
@@ -210,8 +243,22 @@ class TxtTocRuleActivity :
     }
 
     private fun delSourceDialog() {
-        alert(titleResource = R.string.draw, messageResource = R.string.sure_del) {
-            yesButton { viewModel.del(*adapter.selection.toTypedArray()) }
+        // G24-05: 批删确认框列出前 5 条规则名+「等 x 条」，便于确认误勾选
+        val sources = adapter.selection
+        val message = buildString {
+            append(getString(R.string.sure_del))
+            sources.take(5).forEach {
+                append("\n")
+                append(it.name)
+            }
+            if (sources.size > 5) {
+                append("\n")
+                append("等${sources.size}条")
+            }
+        }
+        alert(titleResource = R.string.draw) {
+            setMessage(message)
+            yesButton { viewModel.del(*sources.toTypedArray()) }
             noButton()
         }
     }

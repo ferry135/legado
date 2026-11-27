@@ -10,12 +10,10 @@
     <ID>ComplexCondition:CacheManager.kt$AppCacheManager$it.startsWith("v_") || it.startsWith("userInfo_") || it.startsWith("loginHeader_") || it.startsWith("sourceVariable_")</ID>
     <ID>ComplexCondition:ChapterProvider.kt$ChapterProvider$isTitle &amp;&amp; (ReadBookConfig.isMiddleTitle || emptyContent || isVolumeTitle)</ID>
     <ID>ComplexCondition:CodeView.kt$CodeView$charAtCursor != '\n' &amp;&amp; c == '/' &amp;&amp; iEnd + 1 &lt; dEnd &amp;&amp; dest[iEnd] == c</ID>
-    <ID>ComplexCondition:CodeView.kt$CodeView$modified &amp;&amp; end - start == 1 &amp;&amp; start &lt; source.length &amp;&amp; dStart &lt; dest.length</ID>
+    <ID>ComplexCondition:CodeView.kt$CodeView$modified &amp;&amp; end - start == 1 &amp;&amp; start &lt; source.length &amp;&amp; dStart &lt;= dest.length</ID>
     <ID>ComplexCondition:ContentTextView.kt$ContentTextView$hasNextPlus() &amp;&amp; nextPlusPage.render(view) &amp;&amp; callBack.isScroll &amp;&amp; relativeOffset(2) &lt; ChapterProvider.visibleHeight</ID>
     <ID>ComplexCondition:CoverPageDelegate.kt$CoverPageDelegate$(mDirection == PageDirection.NEXT &amp;&amp; offsetX &gt; 0) || (mDirection == PageDirection.PREV &amp;&amp; offsetX &lt; 0)</ID>
-    <ID>ComplexCondition:CronetLoader.kt$CronetLoader$source == null || !source.exists() || !source.isFile || dest == null</ID>
     <ID>ComplexCondition:DragSelectTouchHelper.kt$DragSelectTouchHelper$oldLeft != left || oldRight != right || oldTop != top || oldBottom != bottom</ID>
-    <ID>ComplexCondition:HandleFileActivity.kt$HandleFileActivity$file.exists() &amp;&amp; file.isDirectory &amp;&amp; isExternalStorage(file) &amp;&amp; file.checkWrite()</ID>
     <ID>ComplexCondition:ImportOldData.kt$ImportOldData$!newRule.startsWith("@CSS:", true) &amp;&amp; !newRule.startsWith("@XPath:", true) &amp;&amp; !newRule.startsWith("//") &amp;&amp; !newRule.startsWith("##") &amp;&amp; !newRule.startsWith(":") &amp;&amp; !newRule.contains("@js:", true) &amp;&amp; !newRule.contains("&lt;js&gt;", true)</ID>
     <ID>ComplexCondition:ImportOldData.kt$ImportOldData$newRule.contains("&amp;") &amp;&amp; !newRule.contains("&amp;&amp;") &amp;&amp; !newRule.contains("http") &amp;&amp; !newRule.startsWith("/")</ID>
     <ID>ComplexCondition:JsoupExtensions.kt$&lt;no name provided&gt;$sb.isNotEmpty() &amp;&amp; (node.isBlock || node.tag().name == "br") &amp;&amp; !lastCharIsWhitespace(sb)</ID>
@@ -55,7 +53,7 @@
     <ID>CyclomaticComplexMethod:BackupConfig.kt$BackupConfig$fun keyIsNotIgnore(key: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:BgTextConfigDialog.kt$BgTextConfigDialog$private fun exportConfig(uri: Uri)</ID>
     <ID>CyclomaticComplexMethod:BookChapterList.kt$BookChapterList$suspend fun analyzeChapterList( bookSource: BookSource, book: Book, baseUrl: String, redirectUrl: String, body: String?, ): List&lt;BookChapter&gt;</ID>
-    <ID>CyclomaticComplexMethod:BookContent.kt$BookContent$@Throws(Exception::class) suspend fun analyzeContent( bookSource: BookSource, book: Book, bookChapter: BookChapter, baseUrl: String, redirectUrl: String, body: String?, nextChapterUrl: String?, needSave: Boolean = true, ): String</ID>
+    <ID>CyclomaticComplexMethod:BookContent.kt$BookContent$@Throws(Exception::class) private suspend fun analyzeContentInternal( bookSource: BookSource, book: Book, bookChapter: BookChapter, baseUrl: String, redirectUrl: String, body: String?, nextChapterUrl: String?, needSave: Boolean = true, ): String</ID>
     <ID>CyclomaticComplexMethod:BookHelp.kt$BookHelp$fun getDurChapter( oldDurChapterIndex: Int, oldDurChapterName: String?, newChapterList: List&lt;BookChapter&gt;, oldChapterListSize: Int = 0, ): Int</ID>
     <ID>CyclomaticComplexMethod:BookInfo.kt$BookInfo$suspend fun analyzeBookInfo( book: Book, body: String, analyzeRule: AnalyzeRule, bookSource: BookSource, baseUrl: String, redirectUrl: String, canReName: Boolean, )</ID>
     <ID>CyclomaticComplexMethod:BookInfoActivity.kt$BookInfoActivity$override fun onCompatOptionsItemSelected(item: MenuItem): Boolean</ID>
@@ -76,7 +74,6 @@
     <ID>CyclomaticComplexMethod:ContentHelp.kt$ContentHelp$private fun findNewLines( str: String, dict: List&lt;String&gt;, ): String</ID>
     <ID>CyclomaticComplexMethod:ContentProcessor.kt$ContentProcessor$fun getContent( book: Book, chapter: BookChapter, content: String, includeTitle: Boolean = true, useReplace: Boolean = true, chineseConvert: Boolean = true, reSegment: Boolean = true, ): BookContent</ID>
     <ID>CyclomaticComplexMethod:ContentTextView.kt$ContentTextView$private fun touchRough( x: Float, y: Float, touched: ( relativeOffset: Float, textPos: TextPos, textPage: TextPage, textLine: TextLine, column: BaseColumn, ) -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:CronetLoader.kt$CronetLoader$private fun copyFile( source: File?, dest: File?, ): Boolean</ID>
     <ID>CyclomaticComplexMethod:EpubFile.kt$EpubFile$private fun getContent(chapter: BookChapter): String?</ID>
     <ID>CyclomaticComplexMethod:FileAssociationActivity.kt$FileAssociationActivity$private fun importBook( treeUri: Uri?, uri: Uri, )</ID>
     <ID>CyclomaticComplexMethod:FileUtils.kt$FileUtils$@JvmOverloads fun listDirs( startDirPath: String, excludeDirs: Array&lt;String&gt;? = null, @SortType sortType: Int = BY_NAME_ASC, ): Array&lt;File&gt;</ID>
@@ -165,7 +162,7 @@
     <ID>ImplicitDefaultLocale:BookSource.kt$BookSource$String.format("%s (%s)", bookSourceName, bookSourceGroup)</ID>
     <ID>ImplicitDefaultLocale:BookSourcePart.kt$BookSourcePart$String.format("%s (%s)", bookSourceName, bookSourceGroup)</ID>
     <ID>ImplicitDefaultLocale:ColorUtils.kt$ColorUtils$String.format("#%06X", 0xFFFFFF and intColor)</ID>
-    <ID>ImplicitDefaultLocale:CronetLoader.kt$CronetLoader$String.format("%032x", BigInteger(1, md5.digest()))</ID>
+    <ID>ImplicitDefaultLocale:ReadBookActivity.kt$ReadBookActivity$String.format("%.1f", ratio)</ID>
     <ID>ImplicitDefaultLocale:ReplaceRule.kt$ReplaceRule$String.format("%s (%s)", name, group)</ID>
     <ID>InstanceOfCheckForException:CacheBook.kt$CacheBook.CacheBookModel$e is CancellationException</ID>
     <ID>InstanceOfCheckForException:ChangeBookSourceViewModel.kt$ChangeBookSourceViewModel$t is CancellationException</ID>
@@ -199,7 +196,7 @@
     <ID>LongMethod:BgTextConfigDialog.kt$BgTextConfigDialog$private fun exportConfig(uri: Uri)</ID>
     <ID>LongMethod:BookChapterList.kt$BookChapterList$private suspend fun analyzeChapterList( book: Book, baseUrl: String, redirectUrl: String, body: String, tocRule: TocRule, listRule: String, bookSource: BookSource, getNextUrl: Boolean = true, log: Boolean = false, ): Pair&lt;List&lt;BookChapter&gt;, List&lt;String&gt;&gt;</ID>
     <ID>LongMethod:BookChapterList.kt$BookChapterList$suspend fun analyzeChapterList( bookSource: BookSource, book: Book, baseUrl: String, redirectUrl: String, body: String?, ): List&lt;BookChapter&gt;</ID>
-    <ID>LongMethod:BookContent.kt$BookContent$@Throws(Exception::class) suspend fun analyzeContent( bookSource: BookSource, book: Book, bookChapter: BookChapter, baseUrl: String, redirectUrl: String, body: String?, nextChapterUrl: String?, needSave: Boolean = true, ): String</ID>
+    <ID>LongMethod:BookContent.kt$BookContent$@Throws(Exception::class) private suspend fun analyzeContentInternal( bookSource: BookSource, book: Book, bookChapter: BookChapter, baseUrl: String, redirectUrl: String, body: String?, nextChapterUrl: String?, needSave: Boolean = true, ): String</ID>
     <ID>LongMethod:BookInfo.kt$BookInfo$suspend fun analyzeBookInfo( book: Book, body: String, analyzeRule: AnalyzeRule, bookSource: BookSource, baseUrl: String, redirectUrl: String, canReName: Boolean, )</ID>
     <ID>LongMethod:BookInfoActivity.kt$BookInfoActivity$override fun onCompatOptionsItemSelected(item: MenuItem): Boolean</ID>
     <ID>LongMethod:BookInfoActivity.kt$BookInfoActivity$private fun initViewEvent()</ID>
@@ -233,6 +230,7 @@
     <ID>LongMethod:HandleFileActivity.kt$HandleFileActivity$override fun onActivityCreated(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:HttpReadAloudService.kt$HttpReadAloudService$private suspend fun getSpeakStream( httpTts: HttpTTS, speakText: String, ): InputStream?</ID>
     <ID>LongMethod:HttpServer.kt$HttpServer$override fun serve(session: IHTTPSession): Response</ID>
+    <ID>LongMethod:ImportBookSourceViewModel.kt$ImportBookSourceViewModel$fun importSource(text: String)</ID>
     <ID>LongMethod:ImportOldData.kt$ImportOldData$fun fromOldBookSource(jsonItem: DocumentContext): BookSource</ID>
     <ID>LongMethod:ImportOldData.kt$ImportOldData$fun importUri(context: Context, uri: Uri)</ID>
     <ID>LongMethod:LibArchiveUtils.kt$LibArchiveUtils$@Throws(ArchiveException::class) private fun openArchive( channel: SeekableByteChannel, ): Long</ID>
@@ -260,7 +258,6 @@
     <ID>LongMethod:RealPathUtil.kt$RealPathUtil$fun getPath( context: Context, uri: Uri, ): String?</ID>
     <ID>LongMethod:RefreshProgressBar.kt$RefreshProgressBar$override fun onDraw(canvas: Canvas)</ID>
     <ID>LongMethod:Restore.kt$Restore$private suspend fun restore(path: String)</ID>
-    <ID>LongMethod:SearchModel.kt$SearchModel$private suspend fun mergeItems( newDataS: List&lt;SearchBook&gt;, precision: Boolean, )</ID>
     <ID>LongMethod:Selector.kt$Selector.ShapeSelector$fun create(): StateListDrawable</ID>
     <ID>LongMethod:SimulationPageDelegate.kt$SimulationPageDelegate$private fun calcPoints()</ID>
     <ID>LongMethod:SimulationPageDelegate.kt$SimulationPageDelegate$private fun drawCurrentBackArea( canvas: Canvas, bitmap: Bitmap?, )</ID>
@@ -273,7 +270,6 @@
     <ID>LongMethod:TextChapterLayout.kt$TextChapterLayout$@Suppress("DEPRECATION") private suspend fun setTypeText( book: Book, text: String, textPaint: TextPaint, textHeight: Float, fontMetrics: Paint.FontMetrics, imageStyle: String?, isTitle: Boolean = false, isFirstLine: Boolean = true, emptyContent: Boolean = false, isVolumeTitle: Boolean = false, srcList: LinkedList&lt;String&gt;? = null, )</ID>
     <ID>LongMethod:TextChapterLayout.kt$TextChapterLayout$private suspend fun addCharsToLineMiddle( book: Book, absStartX: Int, textLine: TextLine, words: List&lt;String&gt;, textPaint: TextPaint, /**自然排版长度**/ desiredWidth: Float, /**起始x坐标**/ startX: Float, textWidths: List&lt;Float&gt;, srcList: LinkedList&lt;String&gt;?, )</ID>
     <ID>LongMethod:TextChapterLayout.kt$TextChapterLayout$private suspend fun getTextChapter( book: Book, bookChapter: BookChapter, displayTitle: String, bookContent: BookContent, )</ID>
-    <ID>LongMethod:TextDialog.kt$TextDialog$override fun onFragmentCreated( view: View, savedInstanceState: Bundle?, )</ID>
     <ID>LongMethod:TextFile.kt$TextFile$private fun analyze( fileStart: Long = 0L, fileEnd: Long = Long.MAX_VALUE, ): Pair&lt;ArrayList&lt;BookChapter&gt;, Int&gt;</ID>
     <ID>LongMethod:TextFile.kt$TextFile$private fun analyze(pattern: Pattern?): Pair&lt;ArrayList&lt;BookChapter&gt;, Int&gt;</ID>
     <ID>LongMethod:ThemeConfig.kt$ThemeConfig$fun applyTheme(context: Context)</ID>
@@ -348,11 +344,8 @@
     <ID>MatchingDeclarationName:ConvertExtensions.kt$ConvertUtils</ID>
     <ID>MatchingDeclarationName:CoroutineExtensions.kt$TimeoutCancellationException : CancellationException</ID>
     <ID>MatchingDeclarationName:FileDocExtensions.kt$FileDoc</ID>
-    <ID>MaxLineLength:AboutFragment.kt$AboutFragment$Uri.parse("mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26k%3D$key")</ID>
-    <ID>MaxLineLength:AbsCallBack.kt$AbsCallBack.Companion$if</ID>
     <ID>MaxLineLength:ActivityResult.kt$fun</ID>
     <ID>MaxLineLength:AlertBuilder.kt$AlertBuilder$fun cancelButton(handler: ((dialog: DialogInterface) -&gt; Unit)? = null)</ID>
-    <ID>MaxLineLength:AppConfig.kt$AppConfig$return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + BuildConfig.Cronet_Main_Version + " Safari/537.36"</ID>
     <ID>MaxLineLength:AppLogDialog.kt$AppLogDialog.LogAdapter$inner</ID>
     <ID>MaxLineLength:AppLogDialog.kt$AppLogDialog.LogAdapter$override fun getViewBinding(parent: ViewGroup): ItemAppLogBinding</ID>
     <ID>MaxLineLength:AppWebDav.kt$AppWebDav$private fun getProgressFileName(name: String, author: String): String</ID>
@@ -373,6 +366,7 @@
     <ID>MaxLineLength:BooksAdapterList.kt$BooksAdapterList$override fun getViewBinding(parent: ViewGroup): ItemBookshelfListBinding</ID>
     <ID>MaxLineLength:BookshelfFragment1.kt$BookshelfFragment1$private</ID>
     <ID>MaxLineLength:CacheAdapter.kt$CacheAdapter$override fun getViewBinding(parent: ViewGroup): ItemDownloadBinding</ID>
+    <ID>MaxLineLength:CacheBook.kt$CacheBook.CacheBookModel$downloadFinish(chapter, "获取正文失败\n${ContentProcessor.sanitizeErrorMsg(it.localizedMessage)}", resetPageOffset)</ID>
     <ID>MaxLineLength:ChangeBookSourceAdapter.kt$ChangeBookSourceAdapter$override fun getViewBinding(parent: ViewGroup): ItemChangeSourceBinding</ID>
     <ID>MaxLineLength:ChangeBookSourceViewModel.kt$ChangeBookSourceViewModel$fun getBookScore(searchBook: SearchBook): Int</ID>
     <ID>MaxLineLength:ChangeChapterSourceAdapter.kt$ChangeChapterSourceAdapter$override fun getViewBinding(parent: ViewGroup): ItemChangeSourceBinding</ID>
@@ -436,7 +430,6 @@
     <ID>MaxLineLength:LayoutManager.kt$LayoutManager.&lt;no name provided&gt;$override fun create(recyclerView: RecyclerView): RecyclerView.LayoutManager</ID>
     <ID>MaxLineLength:LegadoDataUrlLoader.kt$LegadoDataUrlLoader.Factory$override fun build(multiFactory: MultiModelLoaderFactory): ModelLoader&lt;String, InputStream&gt;</ID>
     <ID>MaxLineLength:MangaFooterSettingDialog.kt$MangaFooterSettingDialog$binding.rgFooterOrientation.check(if (config.footerOrientation == ReaderInfoBarView.ALIGN_CENTER) R.id.rb_center else R.id.rb_left)</ID>
-    <ID>MaxLineLength:ObsoleteUrlFactory.kt$ObsoleteUrlFactory.Companion$(responseCode != HttpURLConnection.HTTP_NO_CONTENT)</ID>
     <ID>MaxLineLength:ObsoleteUrlFactory.kt$ObsoleteUrlFactory.Companion$return if (response.cacheResponse == null) "NETWORK " + response.code else "CONDITIONAL_CACHE " + response.networkResponse!!.code</ID>
     <ID>MaxLineLength:ObsoleteUrlFactory.kt$ObsoleteUrlFactory.DelegatingHttpsURLConnection$internal abstract</ID>
     <ID>MaxLineLength:ObsoleteUrlFactory.kt$ObsoleteUrlFactory.DelegatingHttpsURLConnection$override</ID>
@@ -537,7 +530,6 @@
     <ID>NestedBlockDepth:RealPathUtil.kt$RealPathUtil$private fun getDataColumn( context: Context, uri: Uri?, selection: String?, selectionArgs: Array&lt;String&gt;?, ): String?</ID>
     <ID>NestedBlockDepth:ReplaceRuleAdapter.kt$ReplaceRuleAdapter$override fun convert( holder: ItemViewHolder, binding: ItemReplaceRuleBinding, item: ReplaceRule, payloads: MutableList&lt;Any&gt;, )</ID>
     <ID>NestedBlockDepth:Restore.kt$Restore$private suspend fun restore(path: String)</ID>
-    <ID>NestedBlockDepth:SearchModel.kt$SearchModel$private suspend fun mergeItems( newDataS: List&lt;SearchBook&gt;, precision: Boolean, )</ID>
     <ID>NestedBlockDepth:SharedJsScope.kt$SharedJsScope$fun getScope( jsLib: String?, coroutineContext: CoroutineContext?, ): Scriptable?</ID>
     <ID>NestedBlockDepth:TextChapterLayout.kt$TextChapterLayout$private suspend fun getTextChapter( book: Book, bookChapter: BookChapter, displayTitle: String, bookContent: BookContent, )</ID>
     <ID>NestedBlockDepth:TextFile.kt$TextFile$private fun analyze( fileStart: Long = 0L, fileEnd: Long = Long.MAX_VALUE, ): Pair&lt;ArrayList&lt;BookChapter&gt;, Int&gt;</ID>
@@ -551,7 +543,6 @@
     <ID>PackageNaming:Utils.kt$package io.legado.app.ui.widget.anima.explosion_field</ID>
     <ID>PrintStackTrace:App.kt$App$e</ID>
     <ID>PrintStackTrace:BaseActivity.kt$BaseActivity$e</ID>
-    <ID>PrintStackTrace:BodyUploadProvider.kt$BodyUploadProvider$e</ID>
     <ID>PrintStackTrace:BookHelp.kt$BookHelp$e</ID>
     <ID>PrintStackTrace:CodeView.kt$CodeView$e</ID>
     <ID>PrintStackTrace:KF8Book.kt$KF8Book$e</ID>
@@ -574,19 +565,16 @@
     <ID>ReturnCount:SourceHelp.kt$SourceHelp$private fun is18Plus(url: String?): Boolean</ID>
     <ID>ReturnCount:TTSReadAloudService.kt$TTSReadAloudService$private fun normalizeWavLoudness(file: File): Boolean</ID>
     <ID>SwallowedException:ACache.kt$ACache$e: Exception</ID>
-    <ID>SwallowedException:AbsCallBack.kt$AbsCallBack$e: IOException</ID>
-    <ID>SwallowedException:AbsCallBack.kt$AbsCallBack.Companion$e: Exception</ID>
     <ID>SwallowedException:AnalyzeRule.kt$AnalyzeRule$e: Exception</ID>
     <ID>SwallowedException:ArchiveUtils.kt$ArchiveUtils$e: Exception</ID>
     <ID>SwallowedException:AudioPlayViewModel.kt$AudioPlayViewModel$e: Exception</ID>
     <ID>SwallowedException:BaseActivity.kt$BaseActivity$e: OutOfMemoryError</ID>
     <ID>SwallowedException:BookChapter.kt$BookChapter$e: CancellationException</ID>
     <ID>SwallowedException:BookChapter.kt$BookChapter$e: RegexTimeoutException</ID>
+    <ID>SwallowedException:BookController.kt$BookController$e: Exception</ID>
     <ID>SwallowedException:ContentProcessor.kt$ContentProcessor$e: Exception</ID>
     <ID>SwallowedException:ContextExtensions.kt$e: IllegalStateException</ID>
     <ID>SwallowedException:CoroutineExtensions.kt$e: TimeoutCancellationException</ID>
-    <ID>SwallowedException:CronetLoader.kt$CronetLoader$e: Throwable</ID>
-    <ID>SwallowedException:CronetLoader.kt$CronetLoader$e: java.lang.Exception</ID>
     <ID>SwallowedException:FileDocExtensions.kt$e: Exception</ID>
     <ID>SwallowedException:FileExtensions.kt$e: Exception</ID>
     <ID>SwallowedException:FileUtils.kt$FileUtils$e: Exception</ID>
@@ -643,6 +631,7 @@
     <ID>TooManyFunctions:BaseReadBookActivity.kt$BaseReadBookActivity : VMBaseActivity</ID>
     <ID>TooManyFunctions:BaseSource.kt$BaseSource : JsExtensions</ID>
     <ID>TooManyFunctions:BevelLabelView.kt$BevelLabelView : View</ID>
+    <ID>TooManyFunctions:BgTextConfigDialog.kt$BgTextConfigDialog : BaseDialogFragment</ID>
     <ID>TooManyFunctions:Book.kt$Book : ParcelableBaseBook</ID>
     <ID>TooManyFunctions:BookDao.kt$BookDao</ID>
     <ID>TooManyFunctions:BookExtensions.kt$io.legado.app.help.book.BookExtensions.kt</ID>
@@ -664,6 +653,7 @@
     <ID>TooManyFunctions:ContextExtensions.kt$io.legado.app.utils.ContextExtensions.kt</ID>
     <ID>TooManyFunctions:DiffRecyclerAdapter.kt$DiffRecyclerAdapter&lt;ITEM, VB : ViewBinding&gt; : Adapter</ID>
     <ID>TooManyFunctions:DragSelectTouchHelper.kt$DragSelectTouchHelper</ID>
+    <ID>TooManyFunctions:ExportBookService.kt$ExportBookService : BaseService</ID>
     <ID>TooManyFunctions:FastScroller.kt$FastScroller : LinearLayout</ID>
     <ID>TooManyFunctions:FileDocExtensions.kt$io.legado.app.utils.FileDocExtensions.kt</ID>
     <ID>TooManyFunctions:FileUtils.kt$FileUtils</ID>
@@ -671,6 +661,7 @@
     <ID>TooManyFunctions:ImportBookActivity.kt$ImportBookActivity : BaseImportBookActivityOnMenuItemClickListenerCallBackCallBack</ID>
     <ID>TooManyFunctions:JsEncodeUtils.kt$JsEncodeUtils</ID>
     <ID>TooManyFunctions:JsExtensions.kt$JsExtensions : JsEncodeUtils</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : VMBaseActivityOnNavigationItemSelectedListenerOnNavigationItemReselectedListener</ID>
     <ID>TooManyFunctions:MangaAdapter.kt$MangaAdapter : AdapterPreloadModelProvider</ID>
     <ID>TooManyFunctions:ObsoleteUrlFactory.kt$ObsoleteUrlFactory$DelegatingHttpsURLConnection : HttpsURLConnection</ID>
     <ID>TooManyFunctions:ObsoleteUrlFactory.kt$ObsoleteUrlFactory$OkHttpURLConnection : HttpURLConnectionCallback</ID>
@@ -696,7 +687,6 @@
     <ID>TooManyFunctions:ViewExtensions.kt$io.legado.app.utils.ViewExtensions.kt</ID>
     <ID>TooManyFunctions:ZipUtils.kt$ZipUtils</ID>
     <ID>UnusedParameter:TextChapterLayout.kt$TextChapterLayout$isLineEnd: Boolean</ID>
-    <ID>UnusedPrivateMember:AboutFragment.kt$AboutFragment$private fun joinQQGroup(key: String): Boolean</ID>
     <ID>UnusedPrivateMember:BaseReadAloudService.kt$BaseReadAloudService$private fun basePaceMsPerChar(): Float</ID>
     <ID>UnusedPrivateProperty:BaseActivity.kt$BaseActivity$private val transparent: Boolean = false</ID>
     <ID>UnusedPrivateProperty:MobiReader.kt$MobiReader$i</ID>

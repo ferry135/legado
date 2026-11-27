@@ -29,6 +29,7 @@ import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.launchCollectWithLifecycle
 import io.legado.app.utils.requestInputMethod
 import io.legado.app.utils.setLayout
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
@@ -106,7 +107,16 @@ class GroupManageDialog :
             okButton {
                 alertBinding.editView.text?.toString()?.let {
                     if (it.isNotBlank()) {
-                        viewModel.addGroup(it)
+                        viewModel.addGroup(it).onSuccess { count ->
+                            toastOnUi(
+                                if (count > 0) {
+                                    "已添加"
+                                } else {
+                                    // G19-04：无未分组书源时提示，不再静默无效
+                                    "没有未分组书源可添加"
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -124,7 +134,19 @@ class GroupManageDialog :
                 }
             customView { alertBinding.root }
             okButton {
-                viewModel.upGroup(group, alertBinding.editView.text?.toString())
+                val newGroup = alertBinding.editView.text?.toString()
+                if (newGroup.isNullOrBlank()) {
+                    // G19-05：留空确定=删组，需确认
+                    alert(titleResource = R.string.draw) {
+                        setMessage(getString(R.string.sure_del_any, group))
+                        noButton()
+                        yesButton {
+                            viewModel.upGroup(group, newGroup)
+                        }
+                    }
+                } else {
+                    viewModel.upGroup(group, newGroup)
+                }
             }
             cancelButton()
         }.requestInputMethod()
@@ -158,7 +180,16 @@ class GroupManageDialog :
                     }
                 }
                 tvDel.setOnClickListener {
-                    getItem(holder.layoutPosition)?.let { viewModel.delGroup(it) }
+                    getItem(holder.layoutPosition)?.let { group ->
+                        // G19-05：删除分组需确认，取消不删
+                        alert(titleResource = R.string.draw) {
+                            setMessage(getString(R.string.sure_del_any, group))
+                            noButton()
+                            yesButton {
+                                viewModel.delGroup(group)
+                            }
+                        }
+                    }
                 }
             }
         }

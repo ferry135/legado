@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
@@ -52,6 +53,11 @@ class KeyboardAssistsConfig :
     private val binding by viewBinding(DialogRecyclerViewBinding::bind)
     private val adapter by lazy { KeyAdapter(requireContext()) }
 
+    // G20-04：ItemTouchHelper 持有引用，行尾拖拽手柄按下时直接 startDrag
+    private val itemTouchHelper by lazy {
+        ItemTouchHelper(ItemTouchCallback(adapter).apply { isCanDrag = true })
+    }
+
     override fun onStart() {
         super.onStart()
         setLayout(0.9f, 0.9f)
@@ -90,9 +96,7 @@ class KeyboardAssistsConfig :
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.addItemDecoration(VerticalDivider(requireContext()))
         binding.recyclerView.adapter = adapter
-        val itemTouchCallback = ItemTouchCallback(adapter)
-        itemTouchCallback.isCanDrag = true
-        ItemTouchHelper(itemTouchCallback).attachToRecyclerView(binding.recyclerView)
+        itemTouchHelper.attachToRecyclerView(binding.recyclerView)
     }
 
     private fun initMenu() {
@@ -226,6 +230,15 @@ class KeyboardAssistsConfig :
                     lifecycleScope.launch(IO) {
                         appDb.keyboardAssistsDao.delete(keyboardAssist)
                     }
+                }
+            }
+            // G20-04：拖拽手柄按下即进入拖拽态（长按拖拽对慢速滑动/自动化手势不可靠）
+            binding.ivDrag.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    itemTouchHelper.startDrag(holder)
+                    true
+                } else {
+                    false
                 }
             }
         }

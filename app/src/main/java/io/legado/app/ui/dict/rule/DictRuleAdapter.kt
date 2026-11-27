@@ -135,6 +135,12 @@ class DictRuleAdapter(
                     }
                 }
             }
+            // G24-02: 禁用规则行文字/图标降色，便于一眼区分
+            val alpha = if (item.enabled) 1f else 0.45f
+            cbName.alpha = alpha
+            tvBadgeBuiltin.alpha = alpha
+            ivEdit.alpha = alpha
+            ivDelete.alpha = alpha
         }
     }
 

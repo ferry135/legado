@@ -99,9 +99,9 @@ class BookSourceAdapter(
         binding.run {
             if (payloads.isEmpty()) {
                 root.setBackgroundColor(ColorUtils.withAlpha(context.backgroundColor, 0.5f))
-                cbBookSource.text = item.getDisPlayNameGroup()
                 swtEnabled.isChecked = item.enabled
                 cbBookSource.isChecked = selected.contains(item)
+                upSourceName(binding, item, holder.layoutPosition)
                 upCheckSourceMessage(binding, item)
                 upShowExplore(ivExplore, item)
                 upSourceHost(binding, holder.layoutPosition)
@@ -111,7 +111,7 @@ class BookSourceAdapter(
                     bundle.keySet().forEach {
                         when (it) {
                             "enabled" -> swtEnabled.isChecked = bundle.getBoolean("enabled")
-                            "upName" -> cbBookSource.text = item.getDisPlayNameGroup()
+                            "upName" -> upSourceName(binding, item, holder.layoutPosition)
                             "upExplore" -> upShowExplore(ivExplore, item)
                             "selected" -> cbBookSource.isChecked = selected.contains(item)
                             "checkSourceMessage" -> upCheckSourceMessage(binding, item)
@@ -163,7 +163,13 @@ class BookSourceAdapter(
         callBack.upCountView()
         recyclerView.doOnLayout {
             handler.post {
-                notifyItemRangeChanged(0, itemCount, bundleOf("upSourceHost" to null))
+                // G18-01：开关「显示重复书源」切换后，列表会重排（DiffUtil 只发 move，
+                // 旧行不重新绑定），行首「#」前缀会残留/缺失，故同时下发 upName 让全部行重算
+                notifyItemRangeChanged(
+                    0,
+                    itemCount,
+                    bundleOf("upSourceHost" to null, "upName" to null),
+                )
             }
         }
     }
@@ -268,6 +274,18 @@ class BookSourceAdapter(
         } else {
             tvHostText.gone()
         }
+    }
+
+    /**
+     * 显示重复书源时，组内重复源行首加「#」标记，与 host 标头行区分
+     */
+    private fun upSourceName(
+        binding: ItemBookSourceBinding,
+        item: BookSourcePart,
+        position: Int,
+    ) = binding.run {
+        val name = item.getDisPlayNameGroup()
+        cbBookSource.text = if (showSourceHost && !isItemHeader(position)) "#$name" else name
     }
 
     fun selectAll() {

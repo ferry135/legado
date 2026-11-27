@@ -8,6 +8,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.toBookSource
+import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.GSON
@@ -274,14 +275,13 @@ class BookSourceViewModel(
         }
     }
 
-    fun addGroup(group: String) {
-        execute {
-            val sources = appDb.bookSourceDao.noGroup
-            sources.forEach { source ->
-                source.bookSourceGroup = group
-            }
-            appDb.bookSourceDao.update(*sources.toTypedArray())
+    fun addGroup(group: String): Coroutine<Int> = execute {
+        val sources = appDb.bookSourceDao.noGroup
+        sources.forEach { source ->
+            source.bookSourceGroup = group
         }
+        appDb.bookSourceDao.update(*sources.toTypedArray())
+        sources.size
     }
 
     fun upGroup(

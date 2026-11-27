@@ -190,7 +190,19 @@ class DictRuleActivity :
     }
 
     override fun onClickSelectBarMainAction() {
-        viewModel.delete(*adapter.selection.toTypedArray())
+        // G23-02: 批量删除加二次确认（含所选规则名与数量），与单行删除对称
+        val rules = adapter.selection
+        alert(R.string.draw) {
+            setMessage(
+                getString(R.string.sure_del) + "\n" +
+                    rules.take(5).joinToString("\n") { it.name } +
+                    if (rules.size > 5) "\n等${rules.size}条" else "",
+            )
+            noButton()
+            yesButton {
+                viewModel.delete(*rules.toTypedArray())
+            }
+        }
     }
 
     override fun selectAll(selectAll: Boolean) {
