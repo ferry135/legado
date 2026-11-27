@@ -138,7 +138,7 @@ class ReaderProvider : ContentProvider() {
                 RequestCode.GetBookContent -> SimpleCursor(BookController.getBookContent(map))
                 RequestCode.RefreshToc -> SimpleCursor(BookController.refreshToc(map))
                 RequestCode.GetChapterList -> SimpleCursor(BookController.getChapterList(map))
-                RequestCode.GetBookCover -> SimpleCursor(BookController.getCover(map))
+                RequestCode.GetBookCover -> SimpleCursor(BookController.getCoverBase64(map))
                 else -> throw IllegalStateException(
                     "Unexpected value: " + RequestCode.entries[sMatcher.match(uri)].name,
                 )

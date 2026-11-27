@@ -102,6 +102,8 @@ class TimerSliderPopup(
         binding.seekBar.progress = value
         setProcessTextValue(value)
         syncChips(value)
+        // 设定成功即自动收起（tv_timer 胶囊已呈现结果），与常规播放器定时交互一致
+        dismiss()
     }
 
     // 芯片选中态同步：命中 10/30/60/90 高亮对应芯片、progress==0 高亮「关闭」，

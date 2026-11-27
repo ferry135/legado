@@ -41,6 +41,14 @@ class HttpTtsEditViewModel(
         httpTTS: HttpTTS,
         success: (() -> Unit)? = null,
     ) {
+        if (httpTTS.name.isBlank()) {
+            context.toastOnUi("名称不能为空")
+            return
+        }
+        if (httpTTS.url.isBlank()) {
+            context.toastOnUi("URL 不能为空")
+            return
+        }
         id = httpTTS.id
         execute {
             appDb.httpTTSDao.insert(httpTTS)

@@ -13,6 +13,13 @@ var config = {
 //文件对应序号
 var fileMap = {};
 
+//依据 fileTypes 白名单为文件选择框设置 accept 过滤（G29-12），不支持的类型仍由 checkFile 前端校验拦截
+var fileAccept = config.fileTypes.split("|").map(function (t) { return "." + t; }).join(",");
+["click", "tap"].forEach(function (id) {
+	var input = document.getElementById(id);
+	if (input) input.accept = fileAccept;
+});
+
 /**
  * HTML5 和 flash 公用，所有文件对象集合
  * @var array

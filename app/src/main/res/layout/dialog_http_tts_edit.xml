@@ -26,7 +26,9 @@
             app:titleTextAppearance="@style/ToolbarTitle"
             app:titleTextColor="@color/on_surface" />
 
+        <!-- G11-05：id=scroll_view 供 HttpTtsEditDialog 在键盘弹出时收缩可视区并滚动聚焦字段 -->
         <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:overScrollMode="ifContentScrolls">

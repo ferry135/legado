@@ -7,6 +7,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import io.legado.app.R
 import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
@@ -38,6 +39,19 @@ class WebService : BaseService() {
         var isRun = false
         var hostAddress = ""
 
+        // 服务实例存活标记 用于磁贴等处获取服务实际运行状态
+        private var instance: WebService? = null
+
+        // 服务实例序号 每次onCreate自增 用于磁贴判断stop是否对同一实例生效
+        private var instanceId = 0L
+
+        /**
+         * 服务是否实际在运行（实例存活,与isRun同步维护）
+         */
+        fun isServiceRunning(): Boolean = instance != null
+
+        fun instanceId(): Long = instanceId
+
         fun start(context: Context) {
             context.startService<WebService>()
         }
@@ -47,7 +61,15 @@ class WebService : BaseService() {
             context.startForegroundServiceCompat(intent)
         }
 
+        /**
+         * 停止服务 同步停止server并复位状态标志 可重入
+         */
         fun stop(context: Context) {
+            isRun = false
+            instance?.let { service ->
+                service.stopServer()
+                ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            }
             context.stopService<WebService>()
         }
 
@@ -89,6 +111,8 @@ class WebService : BaseService() {
             wifiLock?.acquire()
         }
         isRun = true
+        instanceId += 1
+        instance = this
         upTile(true)
         networkChangedListener.register()
         networkChangedListener.onNetworkChanged = {
@@ -123,11 +147,14 @@ class WebService : BaseService() {
         when (intent?.action) {
             IntentAction.stop -> stopSelf()
             "copyHostAddress" -> sendToClip(hostAddress)
-            "serve" ->
+            "serve" -> {
                 if (useWakeLock) {
                     wakeLock.acquire()
                     wifiLock?.acquire()
                 }
+                // serve重入说明server仍在处理请求 同步状态标志防止与实际状态脱节
+                isRun = true
+            }
 
             else -> upWebServer()
         }
@@ -142,23 +169,26 @@ class WebService : BaseService() {
         }
         networkChangedListener.unRegister()
         isRun = false
-        if (httpServer?.isAlive == true) {
-            httpServer?.stop()
-        }
-        if (webSocketServer?.isAlive == true) {
-            webSocketServer?.stop()
-        }
+        stopServer()
+        instance = null
         postEvent(EventBus.WEB_SERVICE, "")
         upTile(false)
     }
 
-    private fun upWebServer() {
+    /**
+     * 停止server 可重入
+     */
+    private fun stopServer() {
         if (httpServer?.isAlive == true) {
             httpServer?.stop()
         }
         if (webSocketServer?.isAlive == true) {
             webSocketServer?.stop()
         }
+    }
+
+    private fun upWebServer() {
+        stopServer()
         val addressList = NetworkUtils.getLocalIPAddress()
         if (addressList.any()) {
             val port = getPort()

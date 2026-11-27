@@ -4,7 +4,10 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.fragment.app.viewModels
 import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
@@ -21,6 +24,7 @@ import io.legado.app.utils.applyDialogScrim
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.sendToClip
 import io.legado.app.utils.setLayout
+import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.showHelp
 import io.legado.app.utils.startActivity
@@ -40,10 +44,33 @@ class HttpTtsEditDialog() :
     private val binding by viewBinding(DialogHttpTtsEditBinding::bind)
     private val viewModel by viewModels<HttpTtsEditViewModel>()
 
+    /** 表单内可聚焦的输入框（CodeView 为 AutoCompleteTextView 子类） */
+    private val editFields by lazy {
+        // 显式指定元素类型为 View：tvName 是 ThemeEditText(AppCompatEditText)、其余是
+        // CodeView(AutoCompleteTextView)，listOf 混型推断出的公共父类不是 View，
+        // 会导致 field.setOnFocusChangeListener 编译期无法解析
+        listOf<View>(
+            binding.tvName,
+            binding.tvUrl,
+            binding.tvContentType,
+            binding.tvConcurrentRate,
+            binding.tvLoginUrl,
+            binding.tvLoginUi,
+            binding.tvLoginCheckJs,
+            binding.tvHeaders,
+        )
+    }
+
     override fun onStart() {
         super.onStart()
         // 10-reader-prefs#05/#06：统一 scrim_dialog 遮罩（applyDialogScrim = 50% 黑）；0.9 高近全屏弹层
         dialog?.window?.applyDialogScrim()
+        // G11-05：窗口既不缩放也不平移（ADJUST_NOTHING）——软键盘弹出时弹窗整体位置不变，
+        // 工具栏「保存」按钮的屏幕坐标恒定，键盘弹出前后用同一固定坐标点击不再落空
+        // （此前 PAN 会把弹窗整体上移 110px，缓存的保存坐标点空落到「名称」输入框内）。
+        // 键盘遮住靠下的字段（登录 url/loginUi/header 等）由 setupFormScroll 负责：
+        // 收缩表单可视区并把聚焦字段滚进来，工具栏位置不受影响。
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         setLayout(ViewGroup.LayoutParams.MATCH_PARENT, 0.9f)
     }
 
@@ -72,10 +99,76 @@ class HttpTtsEditDialog() :
             addJsonPattern()
             addJsPattern()
         }
+        setupFormScroll()
         viewModel.initData(arguments) {
             initView(httpTTS = it)
         }
         initMenu()
+    }
+
+    /**
+     * G11-05：窗口改为不随软键盘缩放（ADJUST_NOTHING）后，键盘会盖住靠下的字段
+     * （登录 url / loginUi / loginCheckJs / header），而卡片高度 = 内容高度时表单没有滚动余量。
+     * 这里：
+     * 1) 首次布局后固定卡片高度（后续只改表单可视区高度），保证工具栏「保存」按钮坐标恒定；
+     * 2) 键盘弹出时按键盘与卡片的重叠高度收缩表单可视区，空出的部分正好落在键盘后面（不可见），
+     *    表单因此可滚动；
+     * 3) 字段获得焦点时把它滚到可视区底部（键盘上方），深部字段仍可正常编辑。
+     */
+    private fun setupFormScroll() {
+        val scrollView = binding.scrollView
+        var naturalHeight = 0
+        var appliedHeight = 0
+        scrollView.doOnLayout {
+            if (naturalHeight == 0 && scrollView.height > 0) {
+                naturalHeight = scrollView.height
+                val cardHeight = binding.vwBg.height
+                // 固定卡片高度：键盘弹出时只收缩表单可视区，卡片与工具栏位置不动
+                binding.vwBg.post {
+                    binding.vwBg.layoutParams = binding.vwBg.layoutParams.apply {
+                        height = cardHeight
+                    }
+                }
+            }
+        }
+        binding.root.setOnApplyWindowInsetsListenerCompat { _, insets ->
+            if (naturalHeight > 0) {
+                val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                val imeTop = binding.root.height - imeBottom
+                val overlap = (binding.vwBg.bottom - imeTop).coerceIn(0, naturalHeight)
+                val newHeight = (naturalHeight - overlap).coerceAtLeast(naturalHeight / 3)
+                if (appliedHeight != newHeight) {
+                    appliedHeight = newHeight
+                    scrollView.layoutParams = scrollView.layoutParams.apply {
+                        height = newHeight
+                    }
+                    scrollView.post { scrollFocusedIntoView() }
+                }
+            }
+            insets
+        }
+        editFields.forEach { field ->
+            field.setOnFocusChangeListener { v, hasFocus ->
+                if (hasFocus) scrollView.post { scrollFocusedIntoView() }
+            }
+        }
+    }
+
+    /** 把当前聚焦的输入框滚到表单可视区底部（键盘上方） */
+    private fun scrollFocusedIntoView() {
+        val scrollView = binding.scrollView
+        val focused = scrollView.findFocus() ?: return
+        val content = scrollView.getChildAt(0) ?: return
+        var view: View = focused
+        var offset = 0
+        while (view !== content) {
+            offset += view.top
+            view = view.parent as? View ?: return
+        }
+        val viewport = scrollView.height
+        if (viewport <= 0) return
+        val target = (offset + focused.height - viewport).coerceAtLeast(0)
+        scrollView.scrollTo(0, target)
     }
 
     fun initMenu() {

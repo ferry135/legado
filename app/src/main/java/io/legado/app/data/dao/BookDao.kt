@@ -145,7 +145,7 @@ interface BookDao {
 
     @Query(
         """select exists(select 1 from books where type & ${BookType.local} > 0 
-        and (originName = :fileName or (origin != '${BookType.localTag}' and origin like '%' || :fileName)))""",
+        and (originName = :fileName or (origin != '${BookType.localTag}' and origin like '%' || :fileName || '%')))""",
     )
     fun hasFile(fileName: String): Boolean
 

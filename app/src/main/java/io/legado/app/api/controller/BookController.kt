@@ -2,8 +2,10 @@ package io.legado.app.api.controller
 
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
+import android.util.Base64
 import androidx.core.graphics.drawable.toBitmap
 import com.bumptech.glide.Glide
+import com.google.gson.JsonObject
 import io.legado.app.api.ReturnData
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -29,6 +31,7 @@ import io.legado.app.utils.stackTraceStr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import splitties.init.appCtx
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.WeakHashMap
 import java.util.concurrent.TimeUnit
@@ -65,11 +68,9 @@ object BookController {
         }
 
     /**
-     * 获取封面
+     * 加载封面位图，加载失败时回落默认封面；默认封面也失败时抛出异常
      */
-    fun getCover(parameters: Map<String, List<String>>): ReturnData {
-        val returnData = ReturnData()
-        val coverPath = parameters["path"]?.firstOrNull()
+    private fun loadCoverBitmap(coverPath: String?): Bitmap {
         val ftBitmap =
             ImageLoader
                 .loadBitmap(appCtx, coverPath)
@@ -77,24 +78,55 @@ object BookController {
                 .centerCrop()
                 .submit()
         return try {
-            returnData.setData(ftBitmap.get(3, TimeUnit.SECONDS))
+            ftBitmap.get(3, TimeUnit.SECONDS)
         } catch (e: Exception) {
+            // 原封面加载失败 → 回落默认封面；默认封面也失败时把原始异常挂为 suppressed，
+            // 避免原异常被静默吞掉（detekt SwallowedException）
             try {
-                val defaultBitmap =
-                    defaultCoverCache.getOrPut(BookCover.defaultDrawable) {
-                        Glide
-                            .with(appCtx)
-                            .asBitmap()
-                            .load(BookCover.defaultDrawable.toBitmap())
-                            .override(84, 112)
-                            .centerCrop()
-                            .submit()
-                            .get()
-                    }
-                returnData.setData(defaultBitmap)
-            } catch (e: Exception) {
-                returnData.setErrorMsg(e.localizedMessage ?: "getCover error")
+                defaultCoverCache.getOrPut(BookCover.defaultDrawable) {
+                    Glide
+                        .with(appCtx)
+                        .asBitmap()
+                        .load(BookCover.defaultDrawable.toBitmap())
+                        .override(84, 112)
+                        .centerCrop()
+                        .submit()
+                        .get()
+                }
+            } catch (defaultError: Exception) {
+                defaultError.addSuppressed(e)
+                throw defaultError
             }
+        }
+    }
+
+    /**
+     * 获取封面（HTTP /cover 路由使用，按 Bitmap 交付由 HttpServer 编码为图片响应）
+     */
+    fun getCover(parameters: Map<String, List<String>>): ReturnData {
+        val returnData = ReturnData()
+        return try {
+            returnData.setData(loadCoverBitmap(parameters["path"]?.firstOrNull()))
+        } catch (e: Exception) {
+            returnData.setErrorMsg(e.localizedMessage ?: "getCover error")
+        }
+    }
+
+    /**
+     * 获取封面（ContentProvider book/cover 查询使用）
+     * Bitmap 无法被 Gson 序列化（G29-10），压缩为 JPEG Base64 字符串交付，外部可解码还原
+     */
+    fun getCoverBase64(parameters: Map<String, List<String>>): ReturnData {
+        val returnData = ReturnData()
+        return try {
+            val bitmap = loadCoverBitmap(parameters["path"]?.firstOrNull())
+            val outputStream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream)
+            val data = outputStream.toByteArray()
+            outputStream.close()
+            returnData.setData(Base64.encodeToString(data, Base64.NO_WRAP))
+        } catch (e: Exception) {
+            returnData.setErrorMsg(e.localizedMessage ?: "getCover error")
         }
     }
 
@@ -325,23 +357,43 @@ object BookController {
 
     /**
      * 保存web阅读界面配置
+     * 字段级合并：POST 未提交的字段沿用既有配置，避免整体替换清空其余配置（G29-09）
      */
     fun saveWebReadConfig(postData: String?): ReturnData {
         val returnData = ReturnData()
-        postData?.let {
-            CacheManager.put("webReadConfig", postData)
-        } ?: CacheManager.delete("webReadConfig")
+        if (postData.isNullOrBlank()) {
+            CacheManager.delete("webReadConfig")
+            return returnData.setData("")
+        }
+        val newConfig =
+            runCatching { GSON.fromJson(postData, JsonObject::class.java) }.getOrNull()
+                ?: return returnData.setErrorMsg("格式不对")
+        // appIsNight 由 getWebReadConfig 按应用日夜模式实时注入，不落存储
+        newConfig.remove("appIsNight")
+        CacheManager.get("webReadConfig")?.let { oldData ->
+            runCatching { GSON.fromJson(oldData, JsonObject::class.java) }.getOrNull()
+                ?.entrySet()?.forEach { (key, value) ->
+                    if (!newConfig.has(key)) {
+                        newConfig.add(key, value)
+                    }
+                }
+        }
+        CacheManager.put("webReadConfig", newConfig.toString())
         return returnData.setData("")
     }
 
     /**
      * 获取web阅读界面配置
+     * 附带应用当日日夜模式（appIsNight），Web 前端据此统一跟随 App 浅深主题（G29-13）；
+     * webReadConfig.theme 的手动设置（如夜间主题 6）由前端优先采用
      */
     fun getWebReadConfig(): ReturnData {
         val returnData = ReturnData()
-        val data =
-            CacheManager.get("webReadConfig")
-                ?: return returnData.setErrorMsg("没有配置")
-        return returnData.setData(data)
+        val config =
+            CacheManager.get("webReadConfig")?.let { data ->
+                runCatching { GSON.fromJson(data, JsonObject::class.java) }.getOrNull()
+            } ?: JsonObject()
+        config.addProperty("appIsNight", AppConfig.isNightTheme)
+        return returnData.setData(config.toString())
     }
 }

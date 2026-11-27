@@ -3,10 +3,12 @@ package io.legado.app.model
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.IntentAction
+import io.legado.app.constant.PreferKey
 import io.legado.app.constant.Status
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -20,6 +22,7 @@ import io.legado.app.help.book.update
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.service.AudioPlayService
+import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.postEvent
 import io.legado.app.utils.startService
 import io.legado.app.utils.toastOnUi
@@ -225,6 +228,14 @@ object AudioPlay : CoroutineScope by MainScope() {
                 action = IntentAction.adjustSpeed
                 putExtra("adjust", adjust)
             }
+        } else {
+            // 停止态仅记录偏好,下次播放生效
+            val playSpeed =
+                appCtx.defaultSharedPreferences.getFloat(PreferKey.audioPlaySpeed, 1f) + adjust
+            appCtx.defaultSharedPreferences.edit {
+                putFloat(PreferKey.audioPlaySpeed, playSpeed)
+            }
+            postEvent(EventBus.AUDIO_SPEED, playSpeed)
         }
     }
 

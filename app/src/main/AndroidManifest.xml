@@ -438,7 +438,7 @@
             android:exported="true"
             android:foregroundServiceType="specialUse"
             android:icon="@drawable/ic_web_service_noti"
-            android:label="legado Web Service"
+            android:label="@string/web_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             tools:targetApi="24">
             <intent-filter>

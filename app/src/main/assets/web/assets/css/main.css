@@ -3954,3 +3954,54 @@ input, select, textarea {
 			opacity: 1;
 			visibility: visible;
 		}
+
+/* Light variant (G29-13): JS adds "day" to body when App is in day mode */
+
+	body.day {
+		background: linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)), url("../../images/bg.jpg") no-repeat center center fixed;
+		-webkit-background-size: cover;
+		-moz-background-size: cover;
+		-o-background-size: cover;
+		background-size: cover;
+		color: #242943;
+	}
+
+		body.day h1, body.day h2, body.day h3, body.day h4, body.day h5, body.day h6,
+		body.day strong, body.day b, body.day label {
+			color: #242943;
+		}
+
+		body.day a:hover {
+			color: #217a8c !important;
+		}
+
+		body.day .button {
+			box-shadow: inset 0 0 0 2px #242943;
+			color: #242943;
+		}
+
+			body.day .button:hover, body.day .button:active {
+				box-shadow: inset 0 0 0 2px #217a8c;
+				color: #217a8c;
+			}
+
+		body.day select option {
+			color: #242943;
+			background: #ffffff;
+		}
+
+		body.day header.major > :first-child:after {
+			background-color: #242943;
+		}
+
+		body.day #menu {
+			background: rgba(255, 255, 255, 0.9);
+		}
+
+			body.day #menu .close:before {
+				background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20px' height='20px' viewBox='0 0 20 20' zoomAndPan='disable'%3E%3Cstyle%3Eline %7B stroke: %23242943%3B stroke-width: 2%3B %7D%3C/style%3E%3Cline x1='0' y1='0' x2='20' y2='20' /%3E%3Cline x1='20' y1='0' x2='0' y2='20' /%3E%3C/svg%3E");
+			}
+
+		body.day #header nav a[href="#menu"]:before, body.day #header nav a[href="#menu"]:after {
+			background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='32' viewBox='0 0 24 32' preserveAspectRatio='none'%3E%3Cstyle%3Eline %7B stroke-width: 2px%3B stroke: %23242943%3B %7D%3C/style%3E%3Cline x1='0' y1='11' x2='24' y2='11' /%3E%3Cline x1='0' y1='21' x2='24' y2='21' /%3E%3Cline x1='0' y1='16' x2='24' y2='16' /%3E%3C/svg%3E");
+		}

@@ -31,6 +31,10 @@ require(['marked', 'markedHighlight', 'highlight'], (marked, mdhl, hljs) => {
     );
 
     const path = '/help/md/';
+    // 无 hash 访问时兜底渲染默认章节 #appHelp（G29-11），带 hash 的行为不变
+    if (!location.hash.slice(1).trim()) {
+        location.hash = 'appHelp';
+    }
     const file = location.hash.slice(1).trim();
     if (!file) return;
     fetch(`${path}${file}.md`)

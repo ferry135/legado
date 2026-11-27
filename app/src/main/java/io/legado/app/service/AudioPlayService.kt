@@ -16,6 +16,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.media.AudioFocusRequestCompat
 import androidx.media3.common.PlaybackException
@@ -28,6 +29,7 @@ import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.IntentAction
 import io.legado.app.constant.NotificationId
+import io.legado.app.constant.PreferKey
 import io.legado.app.constant.Status
 import io.legado.app.help.MediaHelp
 import io.legado.app.help.config.AppConfig
@@ -41,6 +43,7 @@ import io.legado.app.receiver.MediaButtonReceiver
 import io.legado.app.ui.book.audio.AudioPlayActivity
 import io.legado.app.utils.activityPendingIntent
 import io.legado.app.utils.broadcastPendingIntent
+import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.postEvent
 import io.legado.app.utils.printOnDebug
 import io.legado.app.utils.servicePendingIntent
@@ -123,6 +126,8 @@ class AudioPlayService :
     override fun onCreate() {
         super.onCreate()
         isRun = true
+        playSpeed = appCtx.defaultSharedPreferences.getFloat(PreferKey.audioPlaySpeed, 1f)
+        exoPlayer.setPlaybackSpeed(playSpeed)
         exoPlayer.addListener(this)
         AudioPlay.registerService(this)
         initMediaSession()
@@ -320,6 +325,9 @@ class AudioPlayService :
                 playSpeed += adjust
                 exoPlayer.setPlaybackSpeed(playSpeed)
                 postEvent(EventBus.AUDIO_SPEED, playSpeed)
+                appCtx.defaultSharedPreferences.edit {
+                    putFloat(PreferKey.audioPlaySpeed, playSpeed)
+                }
             }
         }
     }

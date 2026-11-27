@@ -49,11 +49,15 @@ img{border: 0;vertical-align: middle}
     width: 100%;
 }
 .pc .main_wrap{
-    width: 900px;
+    width: 100%;
+    max-width: 900px;
     margin: 0 auto;
+    padding: 0 12px;
+    box-sizing: border-box;
 }
 .pc .s_title{
-    width: 900px;
+    width: 100%;
+    max-width: 900px;
     margin: 0 auto;
     padding: 16px 17px;
     box-sizing: border-box;
@@ -344,6 +348,21 @@ img{border: 0;vertical-align: middle}
     background: url("../img/close.png") no-repeat center;
     -webkit-background-size: 15px 15px;
 }
+
+/*深色变体（G29-13）：JS 检测应用夜间模式后为 html 添加 night 类*/
+html.night body{background:#1d2126;color:#c9d1d9}
+html.night .pc .black{color:#c9d1d9}
+html.night .pc .gray{color:#8b949e}
+html.night .pc .title_wrap{border-bottom-color:#30363d;outline-color:#30363d}
+html.night .pc .s_table table{background-color:#252a31}
+html.night .pc .s_table thead tr td{border-bottom-color:#30363d;border-right-color:#30363d}
+html.night .pc .s_table tbody tr:nth-child(odd){background-color:#252a31}
+html.night .pc .s_table tbody tr td{border-bottom-color:#30363d;border-right-color:#30363d}
+html.night .pc .last_row{color:#8b949e}
+html.night .pc .warning a{color:#58a6ff}
+html.night .h5 .s_title{background-color:#1d2126;border-bottom-color:#30363d}
+html.night .h5 .s_table thead tr td,html.night .h5 .s_table tbody tr td{border-bottom-color:#30363d}
+html.night .h5 .bottom_c .type{background:#1d2126;border-top-color:#30363d}
 
 
 

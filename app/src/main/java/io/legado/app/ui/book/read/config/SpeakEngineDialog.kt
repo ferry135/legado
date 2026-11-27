@@ -344,7 +344,12 @@ class SpeakEngineDialog :
                 }
                 ivMenuDelete.setOnClickListener {
                     getItemByLayoutPosition(holder.layoutPosition)?.let { httpTTS ->
-                        appDb.httpTTSDao.delete(httpTTS)
+                        context.alert(R.string.delete, R.string.sure_del) {
+                            yesButton {
+                                appDb.httpTTSDao.delete(httpTTS)
+                            }
+                            noButton()
+                        }
                     }
                 }
             }

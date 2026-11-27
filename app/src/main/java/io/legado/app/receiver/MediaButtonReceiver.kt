@@ -67,6 +67,11 @@ class MediaButtonReceiver : BroadcastReceiver() {
                             }
                         }
 
+                        KeyEvent.KEYCODE_MEDIA_STOP -> {
+                            ReadAloud.stop(context)
+                            AudioPlay.stop()
+                        }
+
                         else -> readAloud(context)
                     }
                 }

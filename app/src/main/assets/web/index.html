@@ -62,6 +62,20 @@
 
 <!-- Scripts -->
 <script src="assets/js/dist.js"></script>
+<script>
+    // 主题跟随应用日夜模式（G29-13）：本页默认深色，浅色时为 body 添加 day 类启用浅色变体；
+    // theme=6 为 Web 阅读页手动选择的夜间主题，手动设置优先于应用日夜模式
+    (function () {
+        fetch('/getReadConfig').then(function (r) { return r.json(); }).then(function (res) {
+            if (!res || res.isSuccess !== true) return;
+            var config = res.data;
+            if (typeof config === 'string') { try { config = JSON.parse(config); } catch (e) { return; } }
+            if (!(config.theme === 6 || config.appIsNight === true)) {
+                document.body.classList.add('day');
+            }
+        }).catch(function () { });
+    })();
+</script>
 
 </body>
 

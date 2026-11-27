@@ -354,4 +354,18 @@
         maskDom.style.display="none"
     })
 </script><script src="./js/html5_fun.js"></script><script src="./js/common.js"></script>
+<script>
+    // 主题跟随应用日夜模式（G29-13）：应用夜间时为 html 添加 night 类启用深色样式；
+    // theme=6 为 Web 阅读页手动选择的夜间主题，手动设置优先于应用日夜模式
+    (function () {
+        fetch('/getReadConfig').then(function (r) { return r.json(); }).then(function (res) {
+            if (!res || res.isSuccess !== true) return;
+            var config = res.data;
+            if (typeof config === 'string') { try { config = JSON.parse(config); } catch (e) { return; } }
+            if (config.theme === 6 || config.appIsNight === true) {
+                document.documentElement.classList.add('night');
+            }
+        }).catch(function () { });
+    })();
+</script>
 <tbdiv id="picinpicBtn"></tbdiv><tbdiv id="playerControlBtn"></tbdiv><tbdiv id="leftFullStackButton"></tbdiv><tbdiv id="rightFullStackButton"></tbdiv></body></html>
