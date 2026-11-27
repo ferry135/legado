@@ -21,4 +21,22 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/title_bar" />
 
+    <!-- 书签空态：EmptyTipView 单一实现（同 fragment_bookmark），无书签时占位 -->
+    <io.legado.app.ui.widget.EmptyTipView
+        android:id="@+id/empty_tip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingLeft="24dp"
+        android:paddingTop="32dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="32dp"
+        android:visibility="gone"
+        app:empty_icon="@drawable/ic_bookmark_outline"
+        app:empty_tip="@string/bookmark_empty_tip"
+        app:empty_title="@string/bookmark_empty_title"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

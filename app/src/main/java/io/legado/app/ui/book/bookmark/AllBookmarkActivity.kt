@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.viewModels
+import androidx.core.view.isGone
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppLog
@@ -51,6 +52,7 @@ class AllBookmarkActivity :
                 }.flowOn(IO)
                 .collect {
                     adapter.setItems(it)
+                    binding.emptyTip.isGone = it.isNotEmpty()
                 }
         }
     }

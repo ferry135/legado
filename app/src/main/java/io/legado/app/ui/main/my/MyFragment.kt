@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import androidx.core.app.NotificationManagerCompat
 import androidx.preference.Preference
 import io.legado.app.R
 import io.legado.app.base.BaseFragment
@@ -38,6 +39,7 @@ import io.legado.app.utils.sendToClip
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.showHelp
 import io.legado.app.utils.startActivity
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 class MyFragment() :
@@ -145,6 +147,12 @@ class MyFragment() :
             when (key) {
                 PreferKey.webService -> {
                     if (requireContext().getPrefBoolean("webService")) {
+                        if (!NotificationManagerCompat.from(requireContext())
+                                .areNotificationsEnabled()
+                        ) {
+                            // 通知权限被拒时说明影响（G03-04），服务照常启动
+                            toastOnUi(R.string.web_service_notification_denied)
+                        }
                         WebService.start(requireContext())
                     } else {
                         WebService.stop(requireContext())

@@ -27,7 +27,6 @@ import io.legado.app.help.storage.BackupConfig
 import io.legado.app.help.storage.ImportOldData
 import io.legado.app.help.storage.Restore
 import io.legado.app.lib.dialogs.alert
-import io.legado.app.lib.dialogs.selector
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
@@ -49,6 +48,7 @@ import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -289,11 +289,21 @@ class BackupConfigFragment :
                 lifecycleScope.launch {
                     val canWrite =
                         withContext(IO) {
-                            FileDoc.fromDir(backupPath).checkWrite()
+                            // SAF 授权刚完成时 checkWrite 可能瞬时失败，重试避开误回落选择文件夹
+                            var canWrite = false
+                            for (attempt in 0..3) {
+                                if (FileDoc.fromDir(backupPath).checkWrite()) {
+                                    canWrite = true
+                                    break
+                                }
+                                if (attempt < 3) delay(300)
+                            }
+                            canWrite
                         }
                     if (canWrite) {
                         backup(backupPath)
                     } else {
+                        toastOnUi(R.string.tip_backup_dir_not_writable)
                         backupDir.launch()
                     }
                 }
@@ -377,15 +387,15 @@ class BackupConfigFragment :
         if (names.isNotEmpty()) {
             coroutineContext.ensureActive()
             withContext(Main) {
-                context.selector(
-                    title = context.getString(R.string.select_restore_file),
-                    items = names,
-                ) { _, index ->
-                    if (index in 0 until names.size) {
-                        listView.post {
-                            restoreWebDav(names[index])
+                context.alert(title = context.getString(R.string.select_restore_file)) {
+                    items(names) { _, index ->
+                        if (index in 0 until names.size) {
+                            listView.post {
+                                restoreWebDav(names[index])
+                            }
                         }
                     }
+                    cancelButton()
                 }
             }
         } else {

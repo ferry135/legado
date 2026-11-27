@@ -122,6 +122,11 @@ class DirectLinkUploadConfig :
             toastOnUi("上传Url不能为空")
             return null
         }
+        val url = uploadUrl.trim()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            toastOnUi("上传Url格式不正确")
+            return null
+        }
         if (downloadUrlRule.isNullOrBlank()) {
             toastOnUi("下载Url规则不能为空")
             return null
@@ -152,7 +157,7 @@ class DirectLinkUploadConfig :
 
     private fun alertTestResult(result: String) {
         alert {
-            setTitle("result")
+            setTitle(R.string.test_result)
             setMessage(result)
             okButton()
             negativeButton(R.string.copy_text) {

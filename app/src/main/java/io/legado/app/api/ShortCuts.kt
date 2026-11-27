@@ -11,6 +11,11 @@ import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.ui.main.MainActivity
 
 object ShortCuts {
+    /**
+     * 书架快捷方式请求切到书架 tab（App 已在前台时经 onNewIntent 送达）
+     */
+    const val EXTRA_BOOKSHELF = "io.legado.app.extra.BOOKSHELF"
+
     private inline fun <reified T> buildIntent(context: Context): Intent {
         val intent = Intent(context, T::class.java)
         intent.action = Intent.ACTION_VIEW
@@ -19,6 +24,7 @@ object ShortCuts {
 
     private fun buildBookShelfShortCutInfo(context: Context): ShortcutInfoCompat {
         val bookShelfIntent = buildIntent<MainActivity>(context)
+        bookShelfIntent.putExtra(EXTRA_BOOKSHELF, true)
         return ShortcutInfoCompat
             .Builder(context, "bookshelf")
             .setShortLabel(context.getString(R.string.bookshelf))

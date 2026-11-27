@@ -450,6 +450,7 @@ class BookshelfManageActivity :
                 }
                 viewModel.deleteBook(listOf(book), LocalConfig.deleteBookOriginal)
             }
+            noButton()
         }
     }
 

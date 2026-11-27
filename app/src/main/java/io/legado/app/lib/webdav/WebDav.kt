@@ -243,7 +243,7 @@ open class WebDav(
                                 ?.let {
                                     LocalDateTime
                                         .parse(it, dateTimeFormatter)
-                                        .toInstant(ZoneOffset.of("+8"))
+                                        .toInstant(ZoneOffset.UTC)
                                         .toEpochMilli()
                                 }
                         }.getOrNull() ?: 0

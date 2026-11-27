@@ -221,9 +221,12 @@ class BookshelfFragment1() :
         for (i in bookGroups.indices) {
             tabLayout.getTabAt(i)?.view?.apply {
                 setOnClickListener {
-                    AppConfig.saveTabPosition = i
-                    tabLayout.getTabAt(i)?.select()
-                    smoothScrollTo(i)
+                    // TabView.performClick 在 onClick 后仍会无条件 select()：再点已选 tab 的
+                    // onTabReselected 由其触发；这里只在切换到未选中 tab 时记忆位置并翻页
+                    if (tabLayout.selectedTabPosition != i) {
+                        AppConfig.saveTabPosition = i
+                        smoothScrollTo(i)
+                    }
                 }
                 setOnLongClickListener {
                     showDialogFragment(GroupEditDialog(bookGroups[i]))
@@ -239,6 +242,7 @@ class BookshelfFragment1() :
     }
 
     override fun upSort() {
+        upSortLabel()
         syncFragments()
         adapter.notifyDataSetChanged()
     }

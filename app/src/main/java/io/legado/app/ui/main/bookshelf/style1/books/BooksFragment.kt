@@ -17,7 +17,6 @@ import io.legado.app.R
 import io.legado.app.base.BaseFragment
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
-import io.legado.app.data.AppDatabase
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookGroup
@@ -28,7 +27,7 @@ import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.main.MainViewModel
 import io.legado.app.utils.cnCompare
-import io.legado.app.utils.flowWithLifecycleAndDatabaseChangeFirst
+import io.legado.app.utils.flowWithLifecycleFirst
 import io.legado.app.utils.observeEvent
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.startActivity
@@ -38,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
@@ -201,19 +199,16 @@ class BooksFragment() :
 
                             else -> list.sortedByDescending { it.durChapterTime }
                         }
-                    }.flowWithLifecycleAndDatabaseChangeFirst(
+                    }.flowWithLifecycleFirst(
                         viewLifecycleOwner.lifecycle,
                         Lifecycle.State.RESUMED,
-                        AppDatabase.BOOK_TABLE_NAME,
                     ).catch {
                         AppLog.put("书架更新出错", it)
-                    }.conflate()
-                    .flowOn(Dispatchers.Default)
+                    }.flowOn(Dispatchers.Default)
                     .collect { list ->
                         binding.tvEmptyMsg.isGone = list.isNotEmpty()
                         binding.refreshLayout.isEnabled = enableRefresh && list.isNotEmpty()
                         booksAdapter.setItems(list)
-                        delay(100)
                     }
             }
     }

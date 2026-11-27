@@ -244,10 +244,9 @@ class GroupSelectDialog() :
             viewHolder: RecyclerView.ViewHolder,
         ) {
             if (isMoved) {
-                for ((index, item) in getItems().withIndex()) {
-                    item.order = index + 1
-                }
-                viewModel.upGroup(*getItems().toTypedArray())
+                // 写库前重读最新分组对象、仅按拖动结果重排 order，
+                // 禁止整行覆盖旧对象（防 show 等字段回退）与弹窗外分组 order 重复
+                viewModel.upGroupOrder(getItems())
             }
             isMoved = false
         }

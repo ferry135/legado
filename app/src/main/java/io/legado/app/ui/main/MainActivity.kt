@@ -2,6 +2,7 @@
 
 package io.legado.app.ui.main
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.MenuItem
@@ -18,6 +19,7 @@ import androidx.viewpager.widget.ViewPager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import io.legado.app.BuildConfig
 import io.legado.app.R
+import io.legado.app.api.ShortCuts
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppConst.appInfo
 import io.legado.app.constant.EventBus
@@ -110,6 +112,26 @@ class MainActivity :
                     moveTaskToBack(true)
                 }
             }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        upBookshelfTab(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        upBookshelfTab(intent)
+    }
+
+    /**
+     * 书架快捷方式（ShortCuts.EXTRA_BOOKSHELF）：App 在前台也切回书架 tab
+     */
+    private fun upBookshelfTab(intent: Intent?) {
+        if (intent?.getBooleanExtra(ShortCuts.EXTRA_BOOKSHELF, false) == true) {
+            binding.viewPagerMain.setCurrentItem(0, false)
         }
     }
 
@@ -304,10 +326,11 @@ class MainActivity :
             val lastBackupFile =
                 withContext(IO) { AppWebDav.lastBackUp().getOrNull() } ?: return@launch
             if (lastBackupFile.lastModify - LocalConfig.lastBackup > DateUtils.MINUTE_IN_MILLIS) {
-                LocalConfig.lastBackup = lastBackupFile.lastModify
                 alert(R.string.restore, R.string.webdav_after_local_restore_confirm) {
                     cancelButton()
                     okButton {
+                        // 取消不记云端时间，避免下次启动重复弹窗判断被污染
+                        LocalConfig.lastBackup = lastBackupFile.lastModify
                         viewModel.restoreWebDav(lastBackupFile.displayName)
                     }
                 }
