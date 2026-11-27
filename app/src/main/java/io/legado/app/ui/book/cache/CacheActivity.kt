@@ -26,7 +26,7 @@ import io.legado.app.data.entities.BookGroup
 import io.legado.app.databinding.ActivityCacheBookBinding
 import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogSelectSectionExportBinding
-import io.legado.app.help.book.getExportFileName
+import io.legado.app.help.book.evalExportFileNameResult
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.tryParesExportFileName
 import io.legado.app.help.config.AppConfig
@@ -396,13 +396,14 @@ class CacheActivity :
                             adapter.getItem(position)?.run {
                                 lyEtEpubFilename.helperText =
                                     if (verifyExportFileNameJsStr(etEpubFilename.text.toString())) {
-                                        "${resources.getString(R.string.result_analyzed)}: ${
-                                            getExportFileName(
-                                                "epub",
-                                                1,
-                                                etEpubFilename.text.toString(),
-                                            )
-                                        }"
+                                        val result = evalExportFileNameResult(
+                                            etEpubFilename.text.toString(),
+                                        )
+                                        if (result == null) {
+                                            getString(R.string.export_file_name_invalid)
+                                        } else {
+                                            "${resources.getString(R.string.result_analyzed)}: $result.epub"
+                                        }
                                     } else {
                                         "Error"
                                     }
@@ -523,7 +524,13 @@ class CacheActivity :
                 }
                 etInputScope.error = null
                 val epubSize = etEpubSize.text.toString().toIntOrNull() ?: 1
-                adapter.getItem(position)?.let { book ->
+                // 导出文件夹重选入口 position=-1：对全部书籍沿用弹窗章节配置导出
+                val books = if (position >= 0) {
+                    adapter.getItem(position)?.let { listOf(it) }
+                } else {
+                    adapter.getItems()
+                }
+                books?.forEach { book ->
                     startService<ExportBookService> {
                         action = IntentAction.start
                         putExtra("bookUrl", book.bookUrl)
@@ -559,7 +566,7 @@ class CacheActivity :
                 1 -> "epub"
                 else -> "txt"
             }
-        if (exportPosition == -10) {
+        if (exportPosition == -10 || exportPosition == -1) {
             if (adapter.getItems().isNotEmpty()) {
                 adapter.getItems().forEach { book ->
                     startService<ExportBookService> {
@@ -571,6 +578,10 @@ class CacheActivity :
                 }
             } else {
                 toastOnUi(R.string.no_book)
+            }
+            if (exportPosition == -1) {
+                // 导出文件夹重选入口：无返回结果反馈，补一条已开始导出的提示
+                toastOnUi(R.string.export_started)
             }
         } else if (exportPosition >= 0) {
             adapter.getItem(exportPosition)?.let { book ->

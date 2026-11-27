@@ -65,6 +65,11 @@ class TocViewModel(
                 newToc.forEachIndexed { index, bookChapter ->
                     bookChapter.index = index
                 }
+                // 反转重编 index 后同步修正 durChapterIndex，使当前章标记/阅读位置仍指向同一章节，
+                // 否则目录按旧序号匹配会把高亮落在错误章节（G15-02）
+                if (durChapterIndex in toc.indices) {
+                    durChapterIndex = toc.size - 1 - durChapterIndex
+                }
                 appDb.bookChapterDao.insert(*newToc.toTypedArray())
             }
         }.onSuccess {
@@ -89,7 +94,8 @@ class TocViewModel(
             val book =
                 bookData.value
                     ?: throw NoStackTraceException(context.getString(R.string.no_book))
-            val fileName = "bookmark-${book.name} ${book.author}.json"
+            // 无作者时去除书名与后缀间的悬空空格（G15-04）
+            val fileName = "bookmark-${book.name} ${book.author}.json".replace(Regex("\\s+\\."), ".")
             val doc = FileDoc.fromUri(treeUri, true)
             doc.createFileIfNotExist(fileName).writeText(
                 GSON.toJson(
@@ -108,7 +114,8 @@ class TocViewModel(
             val book =
                 bookData.value
                     ?: throw NoStackTraceException(context.getString(R.string.no_book))
-            val fileName = "bookmark-${book.name} ${book.author}.md"
+            // 无作者时去除书名与后缀间的悬空空格（G15-04）
+            val fileName = "bookmark-${book.name} ${book.author}.md".replace(Regex("\\s+\\."), ".")
             val treeDoc = FileDoc.fromUri(treeUri, true)
             val fileDoc =
                 treeDoc

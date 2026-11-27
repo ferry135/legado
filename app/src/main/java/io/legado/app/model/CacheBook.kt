@@ -10,6 +10,7 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
 import io.legado.app.exception.ConcurrentException
 import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.book.isLocal
 import io.legado.app.help.coroutine.CompositeCoroutine
 import io.legado.app.help.coroutine.Coroutine
@@ -331,7 +332,7 @@ object CacheBook {
                     // 出现错误等待一秒后重新加入待下载列表
                     delay(1000)
                     onPostError(chapter, it)
-                    downloadFinish(chapter, "获取正文失败\n${it.localizedMessage}")
+                    downloadFinish(chapter, "获取正文失败\n${ContentProcessor.sanitizeErrorMsg(it.localizedMessage)}")
                 }.onCancel {
                     onCancel(chapterIndex)
                 }.onFinally {
@@ -359,7 +360,7 @@ object CacheBook {
                 }
                 onError(chapter, e)
                 ReadBook.downloadFailChapters.merge(chapter.index, 1) { a, b -> a + b }
-                return "获取正文失败\n${e.localizedMessage}"
+                return "获取正文失败\n${ContentProcessor.sanitizeErrorMsg(e.localizedMessage)}"
             } finally {
                 postEvent(EventBus.UP_DOWNLOAD, book.bookUrl)
             }
@@ -395,7 +396,9 @@ object CacheBook {
                 }.onError {
                     onError(chapter, it)
                     ReadBook.downloadFailChapters.merge(chapter.index, 1) { a, b -> a + b }
-                    downloadFinish(chapter, "获取正文失败\n${it.localizedMessage}", resetPageOffset)
+                    val errorMsg =
+                        "获取正文失败\n${ContentProcessor.sanitizeErrorMsg(it.localizedMessage)}"
+                    downloadFinish(chapter, errorMsg, resetPageOffset)
                 }.onCancel {
                     onCancel(chapter.index)
                     downloadFinish(chapter, "download canceled", resetPageOffset, true)

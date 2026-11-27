@@ -66,6 +66,7 @@ import me.ag2s.epublib.epub.EpubWriterProcessor
 import me.ag2s.epublib.util.ResourceUtil
 import splitties.init.appCtx
 import splitties.systemservices.notificationManager
+import java.io.FileNotFoundException
 import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -213,7 +214,7 @@ class ExportBookService : BaseService() {
                         exportMsg[book.bookUrl] = getString(R.string.export_success)
                     } catch (e: Throwable) {
                         ensureActive()
-                        exportMsg[bookUrl] = e.localizedMessage ?: "ERROR"
+                        exportMsg[bookUrl] = getExportErrorMsg(e)
                         AppLog.put("导出书籍<${book?.name ?: bookUrl}>出错", e)
                     } finally {
                         exportProgress.remove(bookUrl)
@@ -221,6 +222,17 @@ class ExportBookService : BaseService() {
                     }
                 }
             }
+    }
+
+    /**
+     * 行内错误消息友好化：资源缺失类异常以通用文案代替内部路径，完整异常仍写 AppLog
+     */
+    private fun getExportErrorMsg(e: Throwable): String {
+        val reason = when {
+            e is FileNotFoundException -> getString(R.string.export_error_resource_missing)
+            else -> e.localizedMessage ?: "ERROR"
+        }
+        return getString(R.string.export_failed_reason, reason)
     }
 
     private fun refreshChapterList(book: Book) {

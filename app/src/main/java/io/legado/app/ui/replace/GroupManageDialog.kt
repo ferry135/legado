@@ -169,7 +169,16 @@ class GroupManageDialog :
                 }
 
                 tvDel.setOnClickListener {
-                    getItem(holder.layoutPosition)?.let { viewModel.delGroup(it) }
+                    getItem(holder.layoutPosition)?.let { group ->
+                        // 删除分组与规则删除一致：二次确认，取消不删
+                        alert(R.string.draw) {
+                            setMessage(getString(R.string.sure_del) + "\n" + group)
+                            noButton()
+                            yesButton {
+                                viewModel.delGroup(group)
+                            }
+                        }
+                    }
                 }
             }
         }

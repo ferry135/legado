@@ -316,9 +316,10 @@ fun Book.isSameNameAuthor(other: Any?): Boolean {
 }
 
 fun Book.getExportFileName(suffix: String): String {
+    val default = "$name 作者：${getRealAuthor()}.$suffix"
     val jsStr = AppConfig.bookExportFileName
     if (jsStr.isNullOrBlank()) {
-        return "$name 作者：${getRealAuthor()}.$suffix"
+        return default
     }
     val bindings =
         buildScriptBindings { bindings ->
@@ -326,12 +327,17 @@ fun Book.getExportFileName(suffix: String): String {
             bindings["name"] = name
             bindings["author"] = getRealAuthor()
         }
-    return kotlin
+    val result = kotlin
         .runCatching {
-            RhinoScriptEngine.eval(jsStr, bindings).toString() + "." + suffix
+            RhinoScriptEngine.eval(jsStr, bindings).toString()
         }.onFailure {
             AppLog.put("导出书名规则错误,使用默认规则\n${it.localizedMessage}", it)
-        }.getOrDefault("$name 作者：${getRealAuthor()}.$suffix")
+        }.getOrDefault("")
+    if (isValidExportFileNameResult(result)) {
+        return "$result.$suffix"
+    }
+    AppLog.put("导出文件名规则结果无效,使用默认文件名")
+    return default
 }
 
 /**
@@ -353,12 +359,17 @@ fun Book.getExportFileName(
             bindings["author"] = getRealAuthor()
             bindings["epubIndex"] = epubIndex
         }
-    return kotlin
+    val result = kotlin
         .runCatching {
-            RhinoScriptEngine.eval(jsStr, bindings).toString() + "." + suffix
+            RhinoScriptEngine.eval(jsStr, bindings).toString()
         }.onFailure {
             AppLog.put("导出书名规则错误,使用默认规则\n${it.localizedMessage}", it)
-        }.getOrDefault(default)
+        }.getOrDefault("")
+    if (isValidExportFileNameResult(result)) {
+        return "$result.$suffix"
+    }
+    AppLog.put("导出文件名规则结果无效,使用默认文件名")
+    return default
 }
 
 // 根据当前日期计算章节总数
@@ -386,4 +397,28 @@ fun tryParesExportFileName(jsStr: String): Boolean {
         RhinoScriptEngine.eval(jsStr, bindings)
         true
     }.getOrDefault(false)
+}
+
+/**
+ * 校验导出文件名求值结果是否有效：
+ * 空白、NaN、Infinity、文件系统非法字符均视为无效，应回落默认文件名模板
+ */
+fun isValidExportFileNameResult(result: String): Boolean = result.isNotBlank() &&
+    !result.contains(Regex("[\\\\/:*?\"<>|\\s]")) &&
+    !result.contains("NaN") &&
+    !result.contains("Infinity")
+
+/**
+ * 试算导出文件名求值结果，求值失败或结果无效时返回 null
+ */
+fun evalExportFileNameResult(jsStr: String): String? {
+    val bindings =
+        buildScriptBindings { bindings ->
+            bindings["name"] = "name"
+            bindings["author"] = "author"
+            bindings["epubIndex"] = "epubIndex"
+        }
+    return runCatching {
+        RhinoScriptEngine.eval(jsStr, bindings).toString()
+    }.getOrNull()?.takeIf { isValidExportFileNameResult(it) }
 }

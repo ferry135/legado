@@ -18,7 +18,6 @@ import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
-import io.legado.app.utils.checkWrite
 import io.legado.app.utils.externalFiles
 import io.legado.app.utils.getJsonArray
 import io.legado.app.utils.isContentScheme
@@ -180,6 +179,7 @@ class HandleFileActivity :
     }
 
     private fun showInputDirectoryDialog() {
+        var resultDelivered = false
         val alertBinding =
             DialogEditTextBinding.inflate(layoutInflater).apply {
                 editView.hint = getString(R.string.enter_directory_path)
@@ -194,18 +194,24 @@ class HandleFileActivity :
                     return@okButton
                 }
                 val file = File(inputPath)
+                // 分区存储(targetSdk35)下公共目录 File API 必然 checkWrite()=false，
+                // 校验放宽为「存在+是目录+在外部存储」，真正写入由调用方 SAF/DocumentFile 或失败提示兜底
                 if (file.exists() &&
                     file.isDirectory &&
-                    isExternalStorage(file) &&
-                    file.checkWrite()
+                    isExternalStorage(file)
                 ) {
+                    resultDelivered = true
                     onResult(Intent().setData(Uri.fromFile(file)))
                 } else {
                     toastOnUi(getString(R.string.invalid_directory))
                 }
             }
             onDismiss {
-                finish()
+                // 已回传结果的确定流程（如 EXPORT 的异步写入）由宿主自行 finish，
+                // 此处再 finish 会使宿主来不及 setResult，调用方收不到导出结果
+                if (!resultDelivered) {
+                    finish()
+                }
             }
             cancelButton()
         }
@@ -310,7 +316,7 @@ class HandleFileActivity :
                     setResult(RESULT_OK, Intent().setData(savedUri))
                     finish()
                 }
-            }
+            } ?: finish()
         } else {
             data.putExtra("value", intent.getStringExtra("value"))
             setResult(RESULT_OK, data)

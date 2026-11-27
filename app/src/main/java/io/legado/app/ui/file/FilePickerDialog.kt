@@ -73,6 +73,7 @@ class FilePickerDialog :
     private val dirParent = ".."
     private val pathAdapter by lazy { PathAdapter() }
     private val fileAdapter by lazy { FileAdapter() }
+    private var resultDelivered = false
 
     override fun onStart() {
         super.onStart()
@@ -189,6 +190,7 @@ class FilePickerDialog :
     }
 
     private fun setResultData(path: String) {
+        resultDelivered = true
         val data = Intent().setData(Uri.fromFile(File(path)))
         (parentFragment as? CallBack)?.onResult(data)
         (activity as? CallBack)?.onResult(data)
@@ -196,7 +198,11 @@ class FilePickerDialog :
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        activity?.finish()
+        // 已回传结果的确定流程（如 EXPORT 的异步写入）由宿主自行 finish，
+        // 此处再 finish 会使宿主来不及 setResult，调用方收不到导出结果
+        if (!resultDelivered) {
+            activity?.finish()
+        }
     }
 
     @SuppressLint("SetTextI18n")

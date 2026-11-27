@@ -1,6 +1,8 @@
 package io.legado.app.service
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.lifecycleScope
 import io.legado.app.R
@@ -46,6 +48,7 @@ class CacheBookService : BaseService() {
     private var downloadJob: Job? = null
     private var notificationContent = appCtx.getString(R.string.service_starting)
     private var mutex = Mutex()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val notificationBuilder by lazy {
         val builder =
             NotificationCompat
@@ -99,10 +102,11 @@ class CacheBookService : BaseService() {
 
     override fun onDestroy() {
         isRun = false
-        cachePool.close()
         CacheBook.close()
         super.onDestroy()
         postEvent(EventBus.UP_DOWNLOAD, "")
+        // download 协程 delay 恢复需调度回 cachePool，立即 close 会抛 RejectedExecutionException，延迟关闭
+        mainHandler.postDelayed({ cachePool.close() }, 1000)
     }
 
     private fun addDownloadData(
