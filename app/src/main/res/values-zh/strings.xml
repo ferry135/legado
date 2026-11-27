@@ -91,6 +91,9 @@
     <string name="is_loading">加载中…</string>
     <string name="retry">重试</string>
     <string name="web_service">Web 服务</string>
+    <string name="web_tile_label">阅读 Web</string>
+    <string name="web_tile_subtitle_running">运行中 · %1$s</string>
+    <string name="web_tile_subtitle_stopped">未运行</string>
     <string name="web_service_desc">用浏览器写源或看书</string>
     <string name="web_edit_source">Web 编辑书源</string>
     <string name="offline_cache">离线缓存</string>
@@ -118,6 +121,7 @@
     <string name="backup_permission">备份请给予存储权限</string>
     <string name="restore_permission">恢复请给予存储权限</string>
     <string name="ok">确认</string>
+    <string name="view_details">查看详情</string>
     <string name="cancel">取消</string>
     <string name="backup_confirmation">确认备份吗？</string>
     <string name="backup_message">新备份会替换原有备份。\n备份文件夹 YueDu</string>
@@ -665,6 +669,7 @@
     <string name="add_to_text_context_menu_t">文字操作显示搜索</string>
     <string name="record_log">记录日志</string>
     <string name="log">日志</string>
+    <string name="app_log_empty">暂无日志</string>
     <string name="chinese_converter">中文简繁体转换</string>
     <string name="change_icon_error">图标为矢量图标，Android 8.0 以前不支持</string>
     <string name="aloud_config">朗读设置</string>
@@ -781,6 +786,7 @@
     <string name="day_bottom_bar_too_dark">白天底栏不能太暗</string>
     <string name="night_background_too_light">夜间背景不能太亮</string>
     <string name="night_bottom_bar_too_light">夜间底栏不能太亮</string>
+    <string name="bg_image_too_dark">背景图较暗，建议在夜间模式使用或调整文字颜色</string>
     <string name="accent_background_diff">强调色不能和背景颜色相似</string>
     <string name="accent_text_diff">强调色不能和文字颜色相似</string>
     <string name="wrong_format">格式不对</string>
@@ -828,6 +834,7 @@
     <string name="style_name">样式名称：</string>
     <string name="empty_msg_import_book">点击右上角文件夹图标，选择文件夹</string>
     <string name="scan_folder">智能扫描</string>
+    <string name="scan_folder_menu">扫描文件夹</string>
     <string name="import_file_name">导入文件名</string>
     <string name="copy_book_url">拷贝书籍 URL</string>
     <string name="copy_toc_url">拷贝目录 URL</string>
@@ -1159,9 +1166,11 @@
     <string name="show_wait_up_count">显示等待更新数量</string>
     <string name="exit_app">退出软件</string>
     <string name="result_analyzed">解析示例</string>
+    <string name="export_file_name_invalid">表达式结果无效，将使用默认文件名</string>
     <string name="bookshelf_px_4">综合排序</string>
     <string name="bookshelf_px_5">按作者</string>
     <string name="effective_replaces">起效的替换</string>
+    <string name="effective_replaces_empty">本章节无生效的替换规则</string>
     <string name="export_book">导出书籍</string>
     <string name="export_book_notification_content">正在导出(%1$s),还有%2$d本待导出</string>
     <string name="export_md">导出(MD)</string>
@@ -1169,6 +1178,10 @@
     <string name="change_source_progress">结果 %1$d, 当前进度 %2$d / %3$d: %4$s</string>
     <string name="open_book_info_by_click_title">点击书名打开详情</string>
     <string name="export_wait">等待导出</string>
+    <string name="export_started">已开始导出</string>
+    <string name="export_failed_reason">导出失败：%1$s</string>
+    <string name="export_error_resource_missing">导出模板资源缺失</string>
+    <string name="use_sys_dir_picker_tip">写入失败，请改用系统文件夹选择器</string>
     <string name="sync_book_progress_success">进度同步成功</string>
     <string name="default_home_page">默认主页</string>
     <string name="show_bookshelf_fast_scroller">显示快速滚动条</string>
@@ -1281,4 +1294,12 @@
     <string name="no_rule_selected">未选择规则</string>
     <string name="group_style_tag">标签</string>
     <string name="group_style_folder">文件夹</string>
+    <string name="test_result">测试结果</string>
+    <string name="tip_backup_dir_not_writable">备份目录暂不可写，请重新授权备份路径</string>
+    <string name="web_service_notification_denied">未授予通知权限，朗读控制/下载进度通知将不可见</string>
+    <string name="local_book_no_source">本地书籍无原网页</string>
+    <string name="img_style_default">默认</string>
+    <string name="img_style_full">全宽</string>
+    <string name="img_style_text">文字</string>
+    <string name="img_style_single">单页</string>
 </resources>

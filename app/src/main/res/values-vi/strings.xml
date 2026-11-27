@@ -90,6 +90,9 @@
     <string name="is_loading">Đang tải…</string>
     <string name="retry">Thử lại</string>
     <string name="web_service">Web Service</string>
+    <string name="web_tile_label">Legado Web</string>
+    <string name="web_tile_subtitle_running">Đang chạy · %1$s</string>
+    <string name="web_tile_subtitle_stopped">Đã dừng</string>
     <string name="web_service_desc">Web edit nguồn và đọc sách</string>
     <string name="web_edit_source">Sửa nguồn sách trên web</string>
     <string name="offline_cache">Bộ đệm ngoại tuyến</string>
@@ -764,6 +767,7 @@ Còn </string>
     <string name="day_bottom_bar_too_dark">Đáy ngày không được quá tối!</string>
     <string name="night_background_too_light">Nền ban đêm không được quá sáng!</string>
     <string name="night_bottom_bar_too_light">Đêm tối không thể quá sáng!</string>
+    <string name="bg_image_too_dark">Ảnh nền tối. Nên dùng ở chế độ ban đêm hoặc điều chỉnh màu chữ</string>
     <string name="accent_background_diff">Cần sự khác biệt giữa màu nhấn và màu nền</string>
     <string name="accent_text_diff">Cần sự khác biệt giữa màu nhấn và màu văn bản</string>
     <string name="wrong_format">Định dạng sai</string>

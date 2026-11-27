@@ -299,24 +299,51 @@ object ThemeConfig {
 
             else -> {
                 // 同夜间分支：历史默认值回写兜底色，色板与运行时一致；
-                // 未设置哨兵用 MIN_VALUE（-1 与纯白 #FFFFFF 冲突）
+                // 未设置哨兵用 MIN_VALUE（-1 与纯白 #FFFFFF 冲突）。
+                // 例外：四色与任一已存白天主题配置全等时视为整主题应用
+                // （如典雅蓝 background=md_grey_100/bottom=md_grey_200 与历史默认值撞色），
+                // 跳过历史值过滤，保证主题四色原样应用且「使用中」判定成立
                 val unset = Int.MIN_VALUE
-                val primary = getPrefInt(PreferKey.cPrimary, unset)
+                val primaryRaw = getPrefInt(PreferKey.cPrimary, unset)
+                val accentRaw = getPrefInt(PreferKey.cAccent, unset)
+                val backgroundRaw = getPrefInt(PreferKey.cBackground, unset)
+                val bBackgroundRaw = getPrefInt(PreferKey.cBBackground, unset)
+                val configApplied = configList.any { config ->
+                    !config.isNightTheme &&
+                        runCatching {
+                            primaryRaw == Color.parseColor(config.primaryColor) &&
+                                accentRaw == Color.parseColor(config.accentColor) &&
+                                backgroundRaw == Color.parseColor(config.backgroundColor) &&
+                                bBackgroundRaw == Color.parseColor(config.bottomBackground)
+                        }.getOrDefault(false)
+                }
+                val primary = primaryRaw
                     .takeIf {
                         it != unset &&
-                            it != getCompatColor(R.color.md_brown_500) &&
-                            it != getCompatColor(R.color.md_red_600)
+                            (
+                                configApplied ||
+                                    (
+                                        it != getCompatColor(R.color.md_brown_500) &&
+                                            it != getCompatColor(R.color.md_red_600)
+                                        )
+                                )
                     }
                     ?: getCompatColor(R.color.design_orange).also {
                         putPrefInt(PreferKey.cPrimary, it)
                     }
-                val accent = getPrefInt(PreferKey.cAccent, unset)
-                    .takeIf { it != unset && it != getCompatColor(R.color.md_red_600) }
+                val accent = accentRaw
+                    .takeIf {
+                        it != unset &&
+                            (configApplied || it != getCompatColor(R.color.md_red_600))
+                    }
                     ?: getCompatColor(R.color.design_orange).also {
                         putPrefInt(PreferKey.cAccent, it)
                     }
-                var background = getPrefInt(PreferKey.cBackground, unset)
-                    .takeIf { it != unset && it != getCompatColor(R.color.md_grey_100) }
+                var background = backgroundRaw
+                    .takeIf {
+                        it != unset &&
+                            (configApplied || it != getCompatColor(R.color.md_grey_100))
+                    }
                     ?: getCompatColor(R.color.day_surface).also {
                         putPrefInt(PreferKey.cBackground, it)
                     }
@@ -324,11 +351,16 @@ object ThemeConfig {
                     background = getCompatColor(R.color.day_surface)
                     putPrefInt(PreferKey.cBackground, background)
                 }
-                val bBackground = getPrefInt(PreferKey.cBBackground, unset)
+                val bBackground = bBackgroundRaw
                     .takeIf {
                         it != unset &&
-                            it != getCompatColor(R.color.md_grey_200) &&
-                            it != getCompatColor(R.color.legacy_bottom_day)
+                            (
+                                configApplied ||
+                                    (
+                                        it != getCompatColor(R.color.md_grey_200) &&
+                                            it != getCompatColor(R.color.legacy_bottom_day)
+                                        )
+                                )
                     }
                     ?: getCompatColor(R.color.day_bottom_nav).also {
                         putPrefInt(PreferKey.cBBackground, it)

@@ -92,6 +92,9 @@
     <string name="is_loading">Loading…</string>
     <string name="retry">Retry</string>
     <string name="web_service">Web service</string>
+    <string name="web_tile_label">Legado Web</string>
+    <string name="web_tile_subtitle_running">Running · %1$s</string>
+    <string name="web_tile_subtitle_stopped">Not running</string>
     <string name="web_service_desc">Web edit source and read book</string>
     <string name="web_edit_source">Edit book sources on the web</string>
     <string name="offline_cache">Offline cache</string>
@@ -119,6 +122,7 @@
     <string name="backup_permission">Backup needs storage permission</string>
     <string name="restore_permission">Restore needs storage permission</string>
     <string name="ok">OK</string>
+    <string name="view_details">View details</string>
     <string name="cancel">Cancel</string>
     <string name="backup_confirmation">Backup confirmation</string>
     <string name="backup_message">The new backup files will replace the original.\n Backup folder: YueDu</string>
@@ -667,6 +671,7 @@
     <string name="add_to_text_context_menu_t">Text operation display Search</string>
     <string name="record_log">Record log</string>
     <string name="log">Log</string>
+    <string name="app_log_empty">No logs</string>
     <string name="chinese_converter">Simplified conversion</string>
     <string name="change_icon_error">The icon is a vector icon, which was not supported before Android 8.0</string>
     <string name="aloud_config">Speech settings</string>
@@ -784,6 +789,7 @@
     <string name="day_bottom_bar_too_dark">Day bottom can not be too dark!</string>
     <string name="night_background_too_light">Night background can not be too bright!</string>
     <string name="night_bottom_bar_too_light">Night bottom can not be too bright!</string>
+    <string name="bg_image_too_dark">Background image is dark. Consider using it in night mode or adjusting the text color</string>
     <string name="accent_background_diff">Need Difference between accent and background color </string>
     <string name="accent_text_diff">Need Difference between accent and text color</string>
     <string name="wrong_format">Wrong format</string>
@@ -830,6 +836,7 @@
     <string name="style_name">Style name:</string>
     <string name="empty_msg_import_book">Click the folder icon in the upper right corner and select the folder</string>
     <string name="scan_folder">Intelligent scanning</string>
+    <string name="scan_folder_menu">Scan folder</string>
     <string name="import_file_name">Imported-file name</string>
     <string name="no_book">No books</string>
     <string name="keep_original_name">Keep the original name</string>
@@ -1163,9 +1170,11 @@
     <string name="show_wait_up_count">Display the number of pending updates</string>
     <string name="exit_app">Exit</string>
     <string name="result_analyzed">Analyzed</string>
+    <string name="export_file_name_invalid">Expression result is invalid, the default file name will be used</string>
     <string name="bookshelf_px_4">Comprehensive</string>
     <string name="bookshelf_px_5">Sort by author</string>
     <string name="effective_replaces">Effective replacement</string>
+    <string name="effective_replaces_empty">No effective replace rules in this chapter</string>
     <string name="export_book">Export Book</string>
     <string name="export_book_notification_content">Exporting (%1$s), with %2$d to be exported.</string>
     <string name="export_md">Export(MD)</string>
@@ -1173,6 +1182,10 @@
     <string name="change_source_progress">Result %1$d, Progress %2$d / %3$d: %4$s</string>
     <string name="open_book_info_by_click_title">Click on the book title to open details</string>
     <string name="export_wait">Waiting for export</string>
+    <string name="export_started">Export started</string>
+    <string name="export_failed_reason">Export failed: %1$s</string>
+    <string name="export_error_resource_missing">Export template resources missing</string>
+    <string name="use_sys_dir_picker_tip">Write failed, please try the system folder picker instead</string>
     <string name="show_bookshelf_fast_scroller">Show quick scroll bar</string>
     <string name="export_all_use_book_source">Export book source for all books</string>
     <string name="keep_enable">Retain Enabled Status</string>
@@ -1286,4 +1299,12 @@
     <string name="no_rule_selected">No rule selected</string>
     <string name="group_style_tag">Tab</string>
     <string name="group_style_folder">Folder</string>
+    <string name="test_result">Test result</string>
+    <string name="tip_backup_dir_not_writable">Backup path is not writable, please re-select it</string>
+    <string name="web_service_notification_denied">Notification permission not granted, read-aloud control and download progress notifications will be invisible</string>
+    <string name="local_book_no_source">Local book has no web page</string>
+    <string name="img_style_default">Default</string>
+    <string name="img_style_full">Full width</string>
+    <string name="img_style_text">Text</string>
+    <string name="img_style_single">Single page</string>
 </resources>

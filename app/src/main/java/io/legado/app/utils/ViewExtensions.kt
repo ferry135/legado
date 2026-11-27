@@ -248,13 +248,27 @@ fun TextView.setHtml(html: String) {
  * 用于帮助文档/更新日志等静态内容,仅求可读,不做完整 md 渲染。
  */
 fun TextView.setMarkdown(markdown: String) {
-    text = markdown
-        .replace(Regex("!\\[([^\\]]*)]\\([^)]*\\)"), "$1") // 图片:仅保留 alt 文本
-        .replace(Regex("\\[([^\\]]*)]\\(([^)]*)\\)"), "$1($2)") // 链接:text(url)
-        .replace(Regex("^#{1,6}\\s*", RegexOption.MULTILINE), "") // 标题:去掉 # 号
-        .replace(Regex("\\*\\*([^*]+)\\*\\*"), "$1") // 粗体
-        .replace(Regex("\\*([^*]+)\\*"), "$1") // 斜体
-        .replace(Regex("`([^`]+)`"), "$1") // 行内代码
+    // G11-03：围栏代码块剥离 ``` 与语言标记、代码行加缩进保留；
+    // 行首 -/* 列表符转圆点，有序列表编号原样保留；行内语法沿用剥离策略
+    var inCodeBlock = false
+    val rendered = StringBuilder()
+    markdown.lines().forEach { line ->
+        when {
+            line.trim().startsWith("```") -> inCodeBlock = !inCodeBlock
+            inCodeBlock -> rendered.append("    ").appendLine(line)
+            else -> rendered.append(
+                line
+                    .replace(Regex("^(\\s*)[-*]\\s+"), "$1• ") // 列表:marker 转圆点
+                    .replace(Regex("!\\[([^\\]]*)]\\([^)]*\\)"), "$1") // 图片:仅保留 alt 文本
+                    .replace(Regex("\\[([^\\]]*)]\\(([^)]*)\\)"), "$1($2)") // 链接:text(url)
+                    .replace(Regex("^#{1,6}\\s*"), "") // 标题:去掉 # 号
+                    .replace(Regex("\\*\\*([^*]+)\\*\\*"), "$1") // 粗体
+                    .replace(Regex("\\*([^*]+)\\*"), "$1") // 斜体
+                    .replace(Regex("`([^`]+)`"), "$1"), // 行内代码
+            ).append('\n')
+        }
+    }
+    text = rendered.toString().trimEnd()
 }
 
 fun TextView.setTextIfNotEqual(charSequence: CharSequence?) {

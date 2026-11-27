@@ -1,4 +1,28 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- G01-02 深色冷启动系统 splash 闪白：Android 12+ 系统 splash 取窗口背景色，
+         DayNight 父主题夜间分支在系统侧解析仍落浅色底。
+         style 资源按配置整体替换、不逐项合并，故此处完整复制 values/Base.AppTheme
+         并仅追加深色 windowBackground（values 侧改动时须同步本处） -->
+    <style name="Base.AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryDark">@color/primaryDark</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/on_surface</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant</item>
+        <item name="tabTextColor">@color/on_surface_variant</item>
+        <item name="tabSelectedTextColor">@color/on_surface</item>
+        <item name="tabIndicatorColor">@color/accent</item>
+        <item name="actionOverflowMenuStyle">@style/Style.PopupMenu</item>
+        <item name="android:itemTextAppearance">@style/Style.MenuItemText</item>
+        <item name="android:popupMenuStyle">@style/Style.PopupMenu</item>
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item
+            name="android:windowOptOutEdgeToEdgeEnforcement"
+            tools:targetApi="35">true</item>
+        <item name="android:windowBackground">@color/night_surface</item>
+    </style>
 
     <style name="Spinner" parent="android:Theme.Holo" />
 

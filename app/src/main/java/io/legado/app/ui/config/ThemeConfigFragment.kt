@@ -9,6 +9,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.WindowManager
 import android.widget.SeekBar
 import androidx.core.view.MenuProvider
 import androidx.preference.Preference
@@ -29,6 +30,7 @@ import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.ui.widget.seekbar.SeekBarChangeListener
+import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.MD5Utils
@@ -62,6 +64,7 @@ class ThemeConfigFragment :
                 when (it.requestCode) {
                     requestCodeBgLight ->
                         setBgFromUri(uri, PreferKey.bgImage) {
+                            tipIfBgImageDark()
                             upTheme(false)
                         }
 
@@ -232,7 +235,9 @@ class ThemeConfigFragment :
 
     @SuppressLint("InflateParams")
     private fun alertSaveTheme(key: String) {
-        alert(R.string.theme_name) {
+        // G32-05：命名弹窗输入时键盘顶起确定/取消移位易误点；窗口 resize 而非整体平移，
+        // 按钮保持可见（与 G11-05 同手法）
+        val dialog = alert(R.string.theme_name) {
             val alertBinding =
                 DialogEditTextBinding.inflate(layoutInflater).apply {
                     editView.hint = "name"
@@ -253,6 +258,7 @@ class ThemeConfigFragment :
             }
             cancelButton()
         }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun selectBgAction(isNight: Boolean) {
@@ -388,6 +394,25 @@ class ThemeConfigFragment :
                 }.onFailure {
                     appCtx.toastOnUi(it.localizedMessage)
                 }
+        }
+    }
+
+    // G32-04：纯色背景有过暗校验先例（#60），背景图片无任何可读性校验——白天模式选深色
+    // 壁纸后黑色文字几乎不可读。按取样像素 WCAG 亮度均值提示（阈值 0.2，纯色校验的 0.5
+    // 对照片过严）；夜间分组文字自动变白不受影响，不提示
+    private fun tipIfBgImageDark() {
+        val path = getPrefString(PreferKey.bgImage) ?: return
+        val bitmap = BitmapUtils.decodeBitmap(path, 64, 64) ?: return
+        val w = bitmap.width
+        val h = bitmap.height
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        var total = 0.0
+        for (pixel in pixels) {
+            total += androidx.core.graphics.ColorUtils.calculateLuminance(pixel)
+        }
+        if (total / pixels.size < 0.2) {
+            toastOnUi(R.string.bg_image_too_dark)
         }
     }
 }

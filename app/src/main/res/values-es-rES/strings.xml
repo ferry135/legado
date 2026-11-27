@@ -91,6 +91,9 @@
     <string name="is_loading">Cargando…</string>
     <string name="retry">Reintentar</string>
     <string name="web_service">Servicio Web</string>
+    <string name="web_tile_label">Legado Web</string>
+    <string name="web_tile_subtitle_running">En marcha · %1$s</string>
+    <string name="web_tile_subtitle_stopped">Detenido</string>
     <string name="web_service_desc">Fuente de edición web y lectura de libros</string>
     <string name="web_edit_source">Editar fuentes de libros en la web</string>
     <string name="offline_cache">Caché sin conexión</string>
@@ -763,6 +766,7 @@
     <string name="day_bottom_bar_too_dark">¡El fondo inferior diurno no puede ser demasiado oscuro!</string>
     <string name="night_background_too_light">¡El fondo nocturno no puede ser demasiado brillante!</string>
     <string name="night_bottom_bar_too_light">¡El fondo inferior nocturno no puede ser demasiado brillante!</string>
+    <string name="bg_image_too_dark">La imagen de fondo está oscura; considere usarla en modo nocturno o ajustar el color del texto</string>
     <string name="accent_background_diff">Debe haber un contraste entre el color de resalte y el de fondo</string>
     <string name="accent_text_diff">Debe haber un contraste entre el resalte y el color del texto</string>
     <string name="wrong_format">Formato incorrecto</string>

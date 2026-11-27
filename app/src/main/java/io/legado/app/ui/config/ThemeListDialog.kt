@@ -77,7 +77,7 @@ class ThemeListDialog :
                     } else {
                         toastOnUi("格式不对,添加失败")
                     }
-                }
+                } ?: run { toastOnUi("剪贴板为空或无法读取，请重新复制后再试") }
             }
         }
         return true
