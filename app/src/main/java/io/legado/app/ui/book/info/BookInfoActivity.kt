@@ -156,6 +156,7 @@ class BookInfoActivity :
             }
         }
     private var chapterChanged = false
+    private var pendingWebFileDialogClick: ((Book) -> Unit)? = null
     private val waitDialog by lazy { WaitDialog(this) }
     private var editMenuItem: MenuItem? = null
     private val book get() = viewModel.getBook(false)
@@ -209,8 +210,13 @@ class BookInfoActivity :
             viewModel.bookData.value?.isLocalTxt ?: false
         menu.findItem(R.id.menu_upload)?.isVisible =
             viewModel.bookData.value?.isLocal ?: false
-        menu.findItem(R.id.menu_delete_alert)?.isChecked =
-            LocalConfig.bookInfoDeleteAlert
+        menu.findItem(R.id.menu_delete_alert)?.let {
+            it.isChecked = LocalConfig.bookInfoDeleteAlert
+            // 开关状态明示在标题，避免不知情关闭后误以为删除无确认（G25-09）
+            it.title =
+                getString(R.string.delete_alert) + "：" +
+                if (LocalConfig.bookInfoDeleteAlert) "开" else "关"
+        }
         return super.onMenuOpened(featureId, menu)
     }
 
@@ -291,7 +297,14 @@ class BookInfoActivity :
                             }
                             cancelButton()
                         }
-                    } ?: upLoadBook(book)
+                    } ?: run {
+                        // 普通本地书直传默认 WebDav：未配置时明确提示，不再静默（G04-04）
+                        if (AppWebDav.isOk) {
+                            upLoadBook(book)
+                        } else {
+                            toastOnUi("请先在备份中配置WebDav")
+                        }
+                    }
                 }
             }
         }
@@ -305,6 +318,10 @@ class BookInfoActivity :
                     localBookTreeSelect.launch {
                         title = getString(R.string.select_book_folder)
                     }
+
+                // 下载失败条目保留并标注，重新弹出选择弹窗支持重试（G04-02）
+                "webFileDownloadError" ->
+                    showWebFileDownloadAlert(pendingWebFileDialogClick)
             }
         }
     }
@@ -654,6 +671,7 @@ class BookInfoActivity :
     private fun showWebFileDownloadAlert(
         onClick: ((Book) -> Unit)? = null,
     ) {
+        pendingWebFileDialogClick = onClick
         val webFiles = viewModel.webFiles
         if (webFiles.isEmpty()) {
             toastOnUi("Unexpected webFileData")
@@ -661,8 +679,16 @@ class BookInfoActivity :
         }
         selector(
             R.string.download_and_import_file,
-            webFiles,
-        ) { _, webFile, _ ->
+            webFiles.map {
+                // 失败条目行内标注，点按即可重试（G04-02）
+                if (viewModel.isWebFileFailed(it)) {
+                    "${it.name}（下载失败，点按重试）"
+                } else {
+                    it.name
+                }
+            },
+        ) { _, which ->
+            val webFile = webFiles[which]
             if (webFile.isSupported) {
                 // import
                 viewModel.importOrDownloadWebFile<Book>(webFile) {

@@ -402,7 +402,7 @@ object WebBook {
     /**
      * 检测重定向
      */
-    private fun checkRedirect(
+    fun checkRedirect(
         bookSource: BookSource,
         response: StrResponse,
     ) {

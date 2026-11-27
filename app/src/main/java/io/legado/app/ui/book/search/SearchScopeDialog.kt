@@ -2,9 +2,13 @@ package io.legado.app.ui.book.search
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import io.legado.app.R
@@ -19,7 +23,10 @@ import io.legado.app.databinding.ItemCheckBoxBinding
 import io.legado.app.databinding.ItemRadioButtonBinding
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.flowWithLifecycleAndDatabaseChange
+import io.legado.app.utils.hideSoftInput
+import io.legado.app.utils.imeHeight
 import io.legado.app.utils.setLayout
+import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
@@ -45,6 +52,10 @@ class SearchScopeDialog : BaseDialogFragment(R.layout.dialog_search_scope) {
     override fun onStart() {
         super.onStart()
         setLayout(0.9f, 0.8f)
+        // 键盘弹出时窗口 resize 而非 pan，底栏「全部书源/取消/确认」保持可见（G06-04）
+        dialog?.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+        )
     }
 
     override fun onFragmentCreated(
@@ -58,6 +69,56 @@ class SearchScopeDialog : BaseDialogFragment(R.layout.dialog_search_scope) {
         initSearchView()
         initOtherView()
         initData()
+        initKeyboardAvoid()
+        // plain Dialog 的 BACK 走自身 cancel：筛选框聚焦（键盘弹出）时先收键盘，
+        // 再次 BACK 才关闭对话框（G06-04）
+        dialog?.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_DOWN) {
+                val searchView =
+                    binding.toolBar.menu
+                        .findItem(R.id.menu_screen)
+                        .actionView as? SearchView
+                val imeVisible =
+                    ViewCompat.getRootWindowInsets(binding.root)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                if (imeVisible || searchView?.hasFocus() == true) {
+                    binding.root.hideSoftInput()
+                    searchView?.clearFocus()
+                    return@setOnKeyListener true
+                }
+            }
+            false
+        }
+    }
+
+    /**
+     * 键盘遮挡底栏（G06-04）：
+     * 本弹窗是固定 0.8 屏高的浮窗，SOFT_INPUT_ADJUST_RESIZE 对浮窗不生效，
+     * 键盘弹出后底栏「全部书源/取消/确认」被键盘盖住。
+     * 改为按 IME inset 给根布局补底部内边距：ime inset 以窗口底边为基准，
+     * 数值正好是键盘盖住窗口的高度，补上后底栏被顶到键盘上缘、保持可见。
+     */
+    private fun initKeyboardAvoid() {
+        val initialBottomPadding = binding.root.paddingBottom
+        fun applyImePadding(insets: WindowInsetsCompat) {
+            binding.root.setPadding(
+                binding.root.paddingLeft,
+                binding.root.paddingTop,
+                binding.root.paddingRight,
+                initialBottomPadding + insets.imeHeight,
+            )
+        }
+        binding.root.setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
+            applyImePadding(windowInsets)
+            windowInsets
+        }
+        // 根布局若被父级消费掉 insets 拿不到，兜底在窗口内容容器上再取一次
+        dialog?.findViewById<View>(android.R.id.content)?.let { contentView ->
+            ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
+                applyImePadding(windowInsets)
+                windowInsets
+            }
+        }
     }
 
     private fun initMenu() {

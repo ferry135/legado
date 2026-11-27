@@ -36,6 +36,9 @@ class ExploreAdapter(
 ) : RecyclerAdapter<BookSourcePart, ItemFindBookBinding>(context) {
     private val recycler = arrayListOf<View>()
     private var exIndex = -1
+
+    // 展开中的源：列表重排（置顶/删除等）后按它重新定位 exIndex，避免索引错位（G06-03）
+    private var expandedSourceUrl: String? = null
     private var scrollTo = -1
 
     override fun getViewBinding(parent: ViewGroup): ItemFindBookBinding = ItemFindBookBinding.inflate(inflater, parent, false)
@@ -137,6 +140,8 @@ class ExploreAdapter(
                 val position = holder.layoutPosition
                 val oldEx = exIndex
                 exIndex = if (exIndex == position) -1 else position
+                expandedSourceUrl =
+                    if (exIndex == -1) null else getItem(position)?.bookSourceUrl
                 notifyItemChanged(oldEx, false)
                 if (exIndex != -1) {
                     scrollTo = position
@@ -150,11 +155,30 @@ class ExploreAdapter(
         }
     }
 
+    /**
+     * 列表重排（置顶/删除等）后展开态索引与位置错位：按展开源的 bookSourceUrl
+     * 重新定位 exIndex，找不到则复位 -1（G06-03）
+     */
+    override fun onCurrentListChanged() {
+        val url = expandedSourceUrl ?: return
+        val oldExIndex = exIndex
+        exIndex = getItems().indexOfFirst { it.bookSourceUrl == url }
+        if (oldExIndex != exIndex) {
+            if (oldExIndex >= 0) {
+                notifyItemChanged(oldExIndex)
+            }
+            if (exIndex >= 0) {
+                notifyItemChanged(exIndex)
+            }
+        }
+    }
+
     fun compressExplore(): Boolean = if (exIndex < 0) {
         false
     } else {
         val oldExIndex = exIndex
         exIndex = -1
+        expandedSourceUrl = null
         notifyItemChanged(oldExIndex)
         true
     }

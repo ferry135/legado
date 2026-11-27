@@ -74,6 +74,8 @@ class ChangeCoverDialog() :
                 adapter.setItems(it)
                 upEmptyMsgView()
                 delay(1000)
+                // DiffUtil 异步提交有滞后，提交后再校一次，保持空态与列表同步（G05-01）
+                upEmptyMsgView()
             }
         }
     }
@@ -84,7 +86,7 @@ class ChangeCoverDialog() :
      */
     private fun upEmptyMsgView() {
         binding.emptyTip.isGone =
-            adapter.itemCount > 1 ||
+            adapter.getItems().size > 1 ||
             viewModel.searchStateData.value != false
     }
 

@@ -2,6 +2,7 @@ package io.legado.app.model.webBook
 
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.BookType
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSourcePart
@@ -113,7 +114,9 @@ class SearchModel(
                         book.releaseHtmlData()
                     }
                     hasMore = hasMore || items.isNotEmpty()
-                    appDb.searchBookDao.insert(*items.toTypedArray())
+                    if (items.isNotEmpty()) {
+                        appDb.searchBookDao.insert(*items.toTypedArray())
+                    }
                     mergeItems(items, precision)
                     currentCoroutineContext().ensureActive()
                     callBack.onSearchSuccess(searchBooks)
@@ -146,42 +149,17 @@ class SearchModel(
             }
             newDataS.forEach { nBook ->
                 coroutineContext.ensureActive()
-                if (nBook.name == searchKey || nBook.author == searchKey) {
-                    var hasSame = false
-                    equalData.forEach { pBook ->
-                        coroutineContext.ensureActive()
-                        if (pBook.name == nBook.name && pBook.author == nBook.author) {
-                            pBook.addOrigin(nBook.origin)
-                            hasSame = true
+                when {
+                    nBook.name == searchKey || nBook.author == searchKey ->
+                        mergeVariant(equalData, nBook)
+
+                    nBook.name.contains(searchKey) || nBook.author.contains(searchKey) ->
+                        mergeVariant(containsData, nBook)
+
+                    else ->
+                        if (!precision) {
+                            mergeVariant(otherData, nBook)
                         }
-                    }
-                    if (!hasSame) {
-                        equalData.add(nBook)
-                    }
-                } else if (nBook.name.contains(searchKey) || nBook.author.contains(searchKey)) {
-                    var hasSame = false
-                    containsData.forEach { pBook ->
-                        coroutineContext.ensureActive()
-                        if (pBook.name == nBook.name && pBook.author == nBook.author) {
-                            pBook.addOrigin(nBook.origin)
-                            hasSame = true
-                        }
-                    }
-                    if (!hasSame) {
-                        containsData.add(nBook)
-                    }
-                } else if (!precision) {
-                    var hasSame = false
-                    otherData.forEach { pBook ->
-                        coroutineContext.ensureActive()
-                        if (pBook.name == nBook.name && pBook.author == nBook.author) {
-                            pBook.addOrigin(nBook.origin)
-                            hasSame = true
-                        }
-                    }
-                    if (!hasSame) {
-                        otherData.add(nBook)
-                    }
                 }
             }
             coroutineContext.ensureActive()
@@ -192,7 +170,40 @@ class SearchModel(
             }
             coroutineContext.ensureActive()
             searchBooks = equalData
+            // 聚合保留变体提升（webFile 优先）后回写 DB，保证详情页来源稳定（G04-03）
+            if (searchBooks.isNotEmpty()) {
+                appDb.searchBookDao.insert(*searchBooks.toTypedArray())
+            }
         }
+    }
+
+    /**
+     * 同名聚合行保留变体：优先 webFile/文件源类型变体（G04-03），
+     * 非文件源变体先到时聚合行身份会指向「阅读」得空书的变体
+     *
+     * 未命中同名项时按原语义新增该条（否则搜索结果恒为空）
+     */
+    private suspend fun mergeVariant(
+        merged: ArrayList<SearchBook>,
+        nBook: SearchBook,
+    ) {
+        merged.forEachIndexed { index, pBook ->
+            coroutineContext.ensureActive()
+            if (pBook.name == nBook.name && pBook.author == nBook.author) {
+                if (nBook.type and BookType.webFile != 0 &&
+                    pBook.type and BookType.webFile == 0
+                ) {
+                    // 提升文件源变体为聚合行身份，聚合来源标记并入
+                    pBook.origins.forEach { nBook.addOrigin(it) }
+                    merged[index] = nBook
+                } else {
+                    pBook.addOrigin(nBook.origin)
+                }
+                return
+            }
+        }
+        // 没有同名项，作为新条目加入
+        merged.add(nBook)
     }
 
     fun pause() {

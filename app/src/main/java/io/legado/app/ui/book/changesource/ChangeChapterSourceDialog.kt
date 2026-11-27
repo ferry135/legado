@@ -1,11 +1,11 @@
 package io.legado.app.ui.book.changesource
 
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.addCallback
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.bundleOf
@@ -29,6 +29,7 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.elevation
+import io.legado.app.model.ReadBook
 import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.ui.book.source.edit.BookSourceEditActivity
 import io.legado.app.ui.book.source.manage.BookSourceActivity
@@ -79,12 +80,23 @@ class ChangeChapterSourceDialog() :
     private val tocAdapter by lazy {
         ChangeChapterTocAdapter(requireContext(), this)
     }
-    private val contentSuccess: (content: String) -> Unit = {
+    private val contentSuccess: (content: String) -> Unit = { content ->
         binding.loadingToc.gone()
-        callBack?.replaceContent(it)
+        // 单章替换只覆盖当前章节正文、不迁移章节定位：同步覆盖阅读页显示的章节标题，
+        // 避免标题仍显示旧章节、正文已是新章节的错位（G05-05）
+        replaceChapterTitle?.let { chapterTitle ->
+            ReadBook.setChapterTitleOverride(ReadBook.durChapterIndex, chapterTitle)
+        }
+        callBack?.replaceContent(content)
+        replaceFromSourceName?.let { sourceName ->
+            val title = replaceChapterTitle.orEmpty()
+            toastOnUi("正文与章节标题已替换为「$sourceName · $title」")
+        }
         dismissAllowingStateLoss()
     }
     private var searchBook: SearchBook? = null
+    private var replaceFromSourceName: String? = null
+    private var replaceChapterTitle: String? = null
     private val searchFinishCallback: (isEmpty: Boolean) -> Unit = {
         if (it) {
             val searchGroup = AppConfig.searchGroup
@@ -121,19 +133,36 @@ class ChangeChapterSourceDialog() :
         initSearchView()
         initBottomBar()
         initLiveData()
+        initBackKeyListener()
         viewModel.searchFinishCallback = searchFinishCallback
-        activity?.onBackPressedDispatcher?.addCallback(this) {
-            if (binding.clToc.isVisible) {
-                binding.clToc.gone()
-                return@addCallback
-            }
-            dismissAllowingStateLoss()
-        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         viewModel.searchFinishCallback = null
+    }
+
+    /**
+     * BACK 键处理（G05-02）：目录面板展开时先收面板，面板收起后再次 BACK 才关弹窗。
+     * DialogFragment.onCancel 只是「已被取消」的通知回调、没有否决能力
+     * （关闭走 onCancel → onDismiss → dismissInternal 独立链路），故改在按键层消费事件：
+     * 弹窗自身的 window（decorView）与 dialog 两处都挂监听，谁先收到谁消费。
+     */
+    private fun initBackKeyListener() {
+        val onBackKey =
+            View.OnKeyListener { _, keyCode, event ->
+                if (keyCode == KeyEvent.KEYCODE_BACK &&
+                    event.action == KeyEvent.ACTION_DOWN &&
+                    binding.clToc.isVisible
+                ) {
+                    binding.clToc.gone()
+                    true
+                } else {
+                    false
+                }
+            }
+        dialog?.window?.decorView?.setOnKeyListener(onBackKey)
+        dialog?.setOnKeyListener { _, keyCode, event -> onBackKey.onKey(null, keyCode, event) }
     }
 
     private fun showTitle() {
@@ -253,6 +282,8 @@ class ChangeChapterSourceDialog() :
                 searchBookAdapter.setItems(it)
                 upEmptyMsgView()
                 delay(1000)
+                // DiffUtil 异步提交有滞后，提交后再校一次，保持空态与列表同步（G05-01）
+                upEmptyMsgView()
             }
         }
         launchCollectWithLifecycle {
@@ -269,7 +300,7 @@ class ChangeChapterSourceDialog() :
      */
     private fun upEmptyMsgView() {
         binding.emptyTip.isGone =
-            searchBookAdapter.itemCount > 0 ||
+            searchBookAdapter.getItems().size > 0 ||
             viewModel.searchStateData.value != false
     }
 
@@ -302,6 +333,8 @@ class ChangeChapterSourceDialog() :
 
             R.id.menu_start_stop -> viewModel.startOrStopSearch()
             R.id.menu_source_manage -> startActivity<BookSourceActivity>()
+            R.id.menu_refresh_list -> viewModel.startRefreshList()
+            R.id.menu_close -> dismissAllowingStateLoss()
             else ->
                 if (item?.groupId == R.id.source_group && !item.isChecked) {
                     item.isChecked = true
@@ -371,10 +404,19 @@ class ChangeChapterSourceDialog() :
     }
 
     override fun deleteSource(searchBook: SearchBook) {
-        viewModel.del(searchBook)
-        if (oldBookUrl == searchBook.bookUrl) {
-            viewModel.autoChangeSource(callBack?.oldBook?.type) { book, toc, source ->
-                callBack?.changeTo(source, book, toc)
+        // 删除的是书源本体（book_sources 整行），误触损失大：先确认再删（G05-03）
+        context?.alert(
+            title = searchBook.originName,
+            message = "删除书源「${searchBook.originName}」？将删除书源本体，可从书源备份恢复。",
+        ) {
+            noButton()
+            yesButton {
+                viewModel.del(searchBook)
+                if (oldBookUrl == searchBook.bookUrl) {
+                    viewModel.autoChangeSource(callBack?.oldBook?.type) { book, toc, source ->
+                        callBack?.changeTo(source, book, toc)
+                    }
+                }
             }
         }
     }
@@ -393,6 +435,8 @@ class ChangeChapterSourceDialog() :
         nextChapterUrl: String?,
     ) {
         searchBook?.let {
+            replaceFromSourceName = it.originName
+            replaceChapterTitle = bookChapter.title
             binding.loadingToc.visible()
             viewModel.getContent(it.toBook(), bookChapter, nextChapterUrl, contentSuccess) { msg ->
                 binding.loadingToc.gone()

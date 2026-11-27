@@ -208,7 +208,8 @@ class SearchActivity :
                 }
 
                 override fun onQueryTextChange(newText: String): Boolean {
-                    if (newText.trim() == viewModel.searchKey) {
+                    // 空串（点 × 清空）不早退，保证历史/联想区刷新（G06-01）
+                    if (newText.isNotBlank() && newText.trim() == viewModel.searchKey) {
                         // 旋转屏幕后 SearchView 恢复文本会触发此回调，不应中断正在进行的搜索
                         return false
                     }

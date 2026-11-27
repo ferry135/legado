@@ -50,6 +50,9 @@ class BookInfoViewModel(
     val bookData = MutableLiveData<Book>()
     val chapterListData = MutableLiveData<List<BookChapter>>()
     val webFiles = mutableListOf<WebFile>()
+
+    // 下载失败的 webFile url：条目保留在列表中，标注后支持直接重试（G04-02）
+    val failedWebFileUrls = linkedSetOf<String>()
     var inBookshelf = false
     var bookSource: BookSource? = null
     private var changeSourceCoroutine: Coroutine<*>? = null
@@ -281,6 +284,7 @@ class BookInfoViewModel(
     private fun loadWebFile(book: Book) {
         execute {
             webFiles.clear()
+            failedWebFileUrls.clear()
             val fileNameNoExtension =
                 if (book.author.isBlank()) {
                     book.name
@@ -306,6 +310,8 @@ class BookInfoViewModel(
         }
     }
 
+    fun isWebFileFailed(webFile: WebFile): Boolean = webFile.url in failedWebFileUrls
+
     // 导入或者下载在线文件
     fun <T> importOrDownloadWebFile(
         webFile: WebFile,
@@ -330,6 +336,8 @@ class BookInfoViewModel(
                 )
             }
         }.onSuccess {
+            failedWebFileUrls.remove(webFile.url)
+            webFiles.remove(webFile)
             @Suppress("unchecked_cast")
             success?.invoke(it as T)
         }.onError {
@@ -338,7 +346,9 @@ class BookInfoViewModel(
                 else -> {
                     AppLog.put("ImportWebFileError\n${it.localizedMessage}", it)
                     context.toastOnUi("ImportWebFileError\n${it.localizedMessage}")
-                    webFiles.remove(webFile)
+                    // 失败不再移除条目：标注后重新弹出选择弹窗，支持直接重试（G04-02）
+                    failedWebFileUrls.add(webFile.url)
+                    actionLive.postValue("webFileDownloadError")
                 }
             }
         }.onFinally {

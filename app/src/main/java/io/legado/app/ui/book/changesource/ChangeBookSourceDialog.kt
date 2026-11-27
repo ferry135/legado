@@ -253,6 +253,8 @@ class ChangeBookSourceDialog() :
                 adapter.setItems(it)
                 upEmptyMsgView()
                 delay(1000)
+                // DiffUtil 异步提交有滞后，提交后再校一次，保持空态与列表同步（G05-01）
+                upEmptyMsgView()
             }
         }
 
@@ -286,7 +288,7 @@ class ChangeBookSourceDialog() :
      */
     private fun upEmptyMsgView() {
         binding.emptyTip.isGone =
-            adapter.itemCount > 0 ||
+            adapter.getItems().size > 0 ||
             viewModel.searchStateData.value != false
     }
 

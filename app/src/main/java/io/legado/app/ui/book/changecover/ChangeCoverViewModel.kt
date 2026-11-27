@@ -47,7 +47,9 @@ class ChangeCoverViewModel(
                 originName = "默认封面",
                 name = name,
                 author = author,
-                coverUrl = "use_default_cover",
+                // 选中后写入空串：customCoverUrl 置空即回落默认封面绘制，
+                // 不再写入 use_default_cover 字面量脏数据（G05-04）
+                coverUrl = "",
             ),
         )
     }

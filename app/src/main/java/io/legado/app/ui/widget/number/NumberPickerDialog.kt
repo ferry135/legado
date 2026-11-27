@@ -58,13 +58,7 @@ class NumberPickerDialog(
     }
 
     fun show(callBack: ((value: Int) -> Unit)?) {
-        builder.setPositiveButton(R.string.ok) { _, _ ->
-            numberPicker?.let {
-                it.clearFocus()
-                it.hideSoftInput()
-                callBack?.invoke(it.value)
-            }
-        }
+        builder.setPositiveButton(R.string.ok, null)
         builder.setNegativeButton(R.string.cancel, null)
         val dialog = builder.show().applyTint()
         // 10-reader-prefs#03 注③：16dp 圆角卡片（与 applyTint 同规格，双保险）+ scrim_dialog 遮罩（50% 黑）
@@ -85,6 +79,23 @@ class NumberPickerDialog(
             value?.let {
                 np.value = it
             }
+        }
+        // 滚轮连滑未停稳即确认时 value 尚未提交，会取到偏差 ±1 的值（G05-07）：
+        // 拦截确认按钮，clearFocus 收尾后等滚轮动画落定（100ms）再取 value 并关闭
+        var confirmed = false
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            val np = numberPicker ?: return@setOnClickListener dialog.dismiss()
+            if (confirmed) return@setOnClickListener
+            confirmed = true
+            np.clearFocus()
+            np.hideSoftInput()
+            np.postDelayed({
+                // 期间被取消则不再确认取值
+                if (dialog.isShowing) {
+                    callBack?.invoke(np.value)
+                }
+                dialog.dismiss()
+            }, 100)
         }
     }
 }
