@@ -2,6 +2,7 @@ package io.legado.app.ui.qrcode
 
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -9,10 +10,12 @@ import com.google.zxing.Result
 import io.legado.app.R
 import io.legado.app.base.BaseActivity
 import io.legado.app.databinding.ActivityQrcodeCaptureBinding
+import io.legado.app.ui.association.OnLineImportActivity
 import io.legado.app.utils.QRCodeUtils
 import io.legado.app.utils.SelectImageContract
 import io.legado.app.utils.launch
 import io.legado.app.utils.readBytes
+import io.legado.app.utils.startActivity
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 class QrCodeActivity :
@@ -50,8 +53,17 @@ class QrCodeActivity :
     }
 
     override fun onScanResultCallback(result: Result?) {
+        val text = result?.text
+        if (text != null && text.startsWith("legado://")) {
+            // G25-01：协议文本不回传调用方，直接走统一协议导入
+            startActivity<OnLineImportActivity> {
+                data = Uri.parse(text)
+            }
+            finish()
+            return
+        }
         val intent = Intent()
-        intent.putExtra("result", result?.text)
+        intent.putExtra("result", text)
         setResult(RESULT_OK, intent)
         finish()
     }

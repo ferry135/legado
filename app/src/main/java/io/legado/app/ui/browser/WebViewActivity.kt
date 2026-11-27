@@ -19,6 +19,7 @@ import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.core.view.size
+import com.google.android.material.snackbar.Snackbar
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppConst
@@ -195,16 +196,23 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         binding.webView.setDownloadListener { downloadUrl, _, contentDisposition, _, _ ->
             var fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, null)
             fileName = URLDecoder.decode(fileName, "UTF-8")
-            binding.llView.longSnackbar(fileName, getString(R.string.action_download)) {
-                Download.start(this, downloadUrl, fileName)
-            }
+            // G27-02：LENGTH_LONG 约 3 秒消失点击易落空，改为 LENGTH_INDEFINITE + 8 秒显式关闭
+            val snackbar =
+                Snackbar
+                    .make(binding.llView, fileName, Snackbar.LENGTH_INDEFINITE)
+                    .setAction(getString(R.string.action_download)) {
+                        Download.start(this, downloadUrl, fileName)
+                    }
+            snackbar.show()
+            snackbar.view.postDelayed({ snackbar.dismiss() }, 8000)
         }
     }
 
     private fun saveImage(webPic: String) {
         this.webPic = webPic
         val path = ACache.get().getAsString(imagePathKey)
-        if (path.isNullOrEmpty()) {
+        // G27-01：历史遗留 file:/// 记忆路径必败，视为无效重新选择保存目录
+        if (path.isNullOrEmpty() || path.startsWith("file://")) {
             selectSaveFolder()
         } else {
             viewModel.saveImage(webPic, path)
@@ -214,7 +222,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private fun selectSaveFolder() {
         val default = arrayListOf<SelectItem<Int>>()
         val path = ACache.get().getAsString(imagePathKey)
-        if (!path.isNullOrEmpty()) {
+        // G27-01：file:/// 记忆无效，不再作为候选目录
+        if (!path.isNullOrEmpty() && !path.startsWith("file://")) {
             default.add(SelectItem(path, -1))
         }
         saveImage.launch {

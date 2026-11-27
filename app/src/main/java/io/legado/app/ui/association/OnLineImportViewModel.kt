@@ -70,14 +70,15 @@ class OnLineImportViewModel(
     ) {
         execute {
             val config = ReadBookConfig.import(bytes)
-            ReadBookConfig.configList.forEachIndexed { index, c ->
-                if (c.name == config.name) {
-                    ReadBookConfig.configList[index] = config
-                    return@execute config.name
-                }
+            // 同名方案替换、否则追加，并落盘持久化（G25-08：原先只改内存且 add 误写在循环体内）
+            val index = ReadBookConfig.configList.indexOfFirst { it.name == config.name }
+            if (index >= 0) {
+                ReadBookConfig.configList[index] = config
+            } else {
                 ReadBookConfig.configList.add(config)
-                return@execute config.name
             }
+            ReadBookConfig.save()
+            config.name
         }.onSuccess {
             finally.invoke(context.getString(R.string.success), "导入排版成功")
         }.onError {

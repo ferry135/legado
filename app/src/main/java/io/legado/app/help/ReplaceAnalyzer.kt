@@ -27,7 +27,8 @@ object ReplaceAnalyzer {
             if (replaceRule == null || replaceRule.pattern.isEmpty()) {
                 val jsonItem = jsonPath.parse(json.trim())
                 val rule = ReplaceRule()
-                rule.id = jsonItem.readLong("$.id") ?: System.currentTimeMillis()
+                // 无 id 由 Room autoGenerate 分配（G16-01：同毫秒默认 id 批量导入会被 REPLACE 覆盖）
+                rule.id = jsonItem.readLong("$.id") ?: 0L
                 rule.pattern = jsonItem.readString("$.regex") ?: ""
                 if (rule.pattern.isEmpty()) throw NoStackTraceException("格式不对")
                 rule.name = jsonItem.readString("$.replaceSummary") ?: ""

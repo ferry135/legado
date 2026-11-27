@@ -23,7 +23,7 @@ import java.util.regex.PatternSyntaxException
 )
 data class ReplaceRule(
     @PrimaryKey(autoGenerate = true)
-    var id: Long = System.currentTimeMillis(),
+    var id: Long = 0L,
     // 名称
     @ColumnInfo(defaultValue = "")
     var name: String = "",

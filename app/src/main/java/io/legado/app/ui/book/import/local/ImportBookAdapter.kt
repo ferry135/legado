@@ -137,6 +137,14 @@ class ImportBookAdapter(
         }
     }
 
+    // G26-03：放入书架/删除成功后清空勾选并刷新计数视图
+    @SuppressLint("NotifyDataSetChanged")
+    fun clearSelection() {
+        selected.clear()
+        notifyDataSetChanged()
+        upCheckableCount()
+    }
+
     interface CallBack {
         fun nextDoc(fileDoc: FileDoc)
 

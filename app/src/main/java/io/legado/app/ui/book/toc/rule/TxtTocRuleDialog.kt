@@ -23,6 +23,7 @@ import io.legado.app.data.entities.TxtTocRule
 import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogTocRegexBinding
 import io.legado.app.databinding.ItemTocRegexBinding
+import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
@@ -102,6 +103,16 @@ class TxtTocRuleDialog() :
         binding.toolBar.inflateMenu(R.menu.txt_toc_rule)
         binding.toolBar.menu.applyTint(requireContext())
         binding.toolBar.setOnMenuItemClickListener(this)
+        // G24-06：夜间阅读主题下弹窗底与正文夜背景几乎同深（同为近黑），边界只剩阴影；
+        // 夜间改用抬升 surface_container 底 + outline_variant 描边分层，浅色保持壳默认 backgroundColor
+        if (AppConfig.isNightTheme) {
+            binding.root.background = GradientDrawable().apply {
+                cornerRadius =
+                    requireContext().resources.getDimensionPixelSize(R.dimen.corner_radius_lg).toFloat()
+                setColor(requireContext().getCompatColor(R.color.night_surface_container))
+                setStroke(1.dpToPx(), requireContext().getCompatColor(R.color.outline_variant))
+            }
+        }
         initView()
         initData()
     }
@@ -318,7 +329,12 @@ class TxtTocRuleDialog() :
         ) {
             binding.apply {
                 if (payloads.isEmpty()) {
-                    root.setBackgroundColor(context.backgroundColor)
+                    // G24-06：夜间容器已抬升为 surface_container，行底透明让容器色透出保持整体分层；浅色不变
+                    if (AppConfig.isNightTheme) {
+                        root.background = null
+                    } else {
+                        root.setBackgroundColor(context.backgroundColor)
+                    }
                     rbRegexName.text = item.name
                     titleExample.text = item.example
                     rbRegexName.isChecked = item.name == selectedName

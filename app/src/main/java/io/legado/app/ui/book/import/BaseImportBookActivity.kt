@@ -71,7 +71,8 @@ abstract class BaseImportBookActivity<VM : ViewModel> : VMBaseActivity<ActivityI
             block.resume(it)
         }
         // 测试书籍保存位置是否设置
-        if (!AppConfig.defaultBookTreeUri.isNullOrBlank()) {
+        // G26-01：defaultBookTreeUri 或 importBookPath 任一非空即视为已设置，中断后不再重复弹说明框
+        if (!AppConfig.defaultBookTreeUri.isNullOrBlank() || !AppConfig.importBookPath.isNullOrBlank()) {
             localBookTreeSelectListener = null
             block.resume(true)
             return@suspendCoroutine

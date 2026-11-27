@@ -154,8 +154,11 @@ class ImportTxtTocRuleDialog() : BaseDialogFragment(R.layout.dialog_recycler_vie
                 val localSource = viewModel.checkSources[holder.layoutPosition]
                 tvSourceState.text =
                     when {
+                        // 按业务内容比对（G16-02）：命中行的 id 已按本地 id 更新，data 类全等恒假
                         localSource == null -> "新增"
-                        item != localSource -> "更新"
+                        item.rule != localSource.rule ||
+                            item.example != localSource.example ||
+                            item.enable != localSource.enable -> "更新"
                         else -> "已有"
                     }
             }

@@ -160,8 +160,12 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
                         }
                     }
                 }
-                appDb.bookSourceDao.getBookSourceAddBook(baseUrl)?.let { source ->
-                    getBookInfo(bookUrl, source)?.let { book ->
+                // G25-10：源 bookSourceUrl 带尾斜杠时精确等值不匹配，补带尾斜杠变体重试
+                val bookSource =
+                    appDb.bookSourceDao.getBookSourceAddBook(baseUrl)
+                        ?: appDb.bookSourceDao.getBookSourceAddBook("$baseUrl/")
+                bookSource?.let {
+                    getBookInfo(bookUrl, it)?.let { book ->
                         return@execute book
                     }
                 }

@@ -95,12 +95,13 @@
 
     <!-- 12-missed-2 #19：动作钮按稿 .dact.pri 亮色取深主色 on_primary_soft
          （AccentTextView 运行时主色 #FF6B2C 亮色压白 2.84:1 不达标），暗色跟随主色 -->
+    <!-- G25-07：tvOk 仅跳详情不入架，文案改为「查看详情」 -->
     <TextView
         android:id="@+id/tv_ok"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:padding="16dp"
-        android:text="@string/ok"
+        android:text="@string/view_details"
         android:textColor="@color/on_primary_soft"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"

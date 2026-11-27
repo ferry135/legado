@@ -18,6 +18,7 @@ import io.legado.app.utils.isAbsUrl
 import io.legado.app.utils.isJsonArray
 import io.legado.app.utils.isJsonObject
 import io.legado.app.utils.splitNotBlank
+import io.legado.app.utils.toastOnUi
 
 class ImportReplaceRuleViewModel(
     app: Application,
@@ -53,12 +54,22 @@ class ImportReplaceRuleViewModel(
         }
 
     fun importSelect(finally: () -> Unit) {
+        var newCount = 0
+        var updateCount = 0
         execute {
             val group = groupName?.trim()
             val selectRules = arrayListOf<ReplaceRule>()
             selectStatus.forEachIndexed { index, b ->
                 if (b) {
                     val rule = allRules[index]
+                    val localRule = checkRules[index]
+                    if (localRule == null) {
+                        newCount++
+                    } else {
+                        // 已有条目按本地 id 覆盖更新（G16-02），避免同名重复入库
+                        rule.id = localRule.id
+                        updateCount++
+                    }
                     if (!group.isNullOrEmpty()) {
                         if (isAddGroup) {
                             val groups = linkedSetOf<String>()
@@ -75,6 +86,9 @@ class ImportReplaceRuleViewModel(
                 }
             }
             appDb.replaceRuleDao.insert(*selectRules.toTypedArray())
+        }.onSuccess {
+            val skipCount = selectStatus.count { !it }
+            context.toastOnUi("新增 $newCount 条/更新 $updateCount 条/跳过 $skipCount 条")
         }.onFinally {
             finally.invoke()
         }
@@ -126,10 +140,14 @@ class ImportReplaceRuleViewModel(
 
     private fun comparisonSource() {
         execute {
-            allRules.forEach {
-                val rule = appDb.replaceRuleDao.findById(it.id)
-                checkRules.add(rule)
-                selectStatus.add(rule == null)
+            val localRules = appDb.replaceRuleDao.all
+            allRules.forEach { rule ->
+                // 按 id + 业务键（name+pattern）判重（G16-02）：无 id 规则 findById 恒空致「已有」判定失效
+                val byId = if (rule.id > 0L) localRules.firstOrNull { it.id == rule.id } else null
+                val local =
+                    byId ?: localRules.firstOrNull { it.name == rule.name && it.pattern == rule.pattern }
+                checkRules.add(local)
+                selectStatus.add(local == null)
             }
         }.onSuccess {
             successLiveData.postValue(allRules.size)

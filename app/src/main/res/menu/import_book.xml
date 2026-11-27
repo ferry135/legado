@@ -40,9 +40,10 @@
 
     </item>
 
+    <!-- G26-05：文案统一为「扫描文件夹」，与书源管理页一致；既有 scan_folder 条目文案归 B05 -->
     <item
         android:id="@+id/menu_scan_folder"
-        android:title="@string/scan_folder"
+        android:title="@string/scan_folder_menu"
         app:showAsAction="never" />
 
     <item

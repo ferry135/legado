@@ -1,6 +1,5 @@
 package io.legado.app.ui.book.import.local
 
-import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
@@ -55,6 +54,10 @@ class ImportBookActivity :
         registerForActivityResult(HandleFileContract()) {
             it.uri?.let { uri ->
                 AppConfig.importBookPath = uri.toString()
+                // G26-01：content scheme 时同步写 defaultBookTreeUri，两键保持一致
+                if (uri.isContentScheme()) {
+                    AppConfig.defaultBookTreeUri = uri.toString()
+                }
                 initRootDoc(true)
             }
         }
@@ -108,6 +111,7 @@ class ImportBookActivity :
             R.id.menu_del_selection ->
                 viewModel.deleteDoc(adapter.selected) {
                     adapter.removeSelection()
+                    adapter.clearSelection()
                 }
         }
         return false
@@ -121,14 +125,12 @@ class ImportBookActivity :
         adapter.revertSelection()
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     override fun onClickSelectBarMainAction() {
         viewModel.addToBookshelf(adapter.selected) {
             adapter.selected.forEach {
                 it.isOnBookShelf = true
             }
-            adapter.selected.clear()
-            adapter.notifyDataSetChanged()
+            adapter.clearSelection()
         }
     }
 

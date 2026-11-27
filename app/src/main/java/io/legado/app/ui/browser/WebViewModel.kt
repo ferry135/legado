@@ -74,6 +74,11 @@ class WebViewModel(
         path: String,
     ) {
         webPic ?: return
+        // G27-01：file:/// 记忆路径走 File(path) 必败，提示重新选择保存目录
+        if (path.startsWith("file://")) {
+            context.toastOnUi("请重新选择保存目录")
+            return
+        }
         execute {
             val fileName = "${AppConst.fileNameFormat.format(Date(System.currentTimeMillis()))}.jpg"
             webData2bitmap(webPic)?.let { biteArray ->
