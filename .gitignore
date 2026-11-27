@@ -22,5 +22,8 @@ package-lock.json
 .acceptance-fixtures/
 .acceptance-shots/
 
+# CI 临时工作目录（截图/日志/临时库）
+.ci_tmp/
+
 # 本地验收截图(实际目录名为 shots/)
 /shots/

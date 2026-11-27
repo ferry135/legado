@@ -183,6 +183,16 @@ android {
     }
 }
 
+// 兼容旧脚本/工作流里调用的 :app:compileClassicDebugKotlin：
+// 本工程只声明了 app 一个 productFlavor（见 android.productFlavors），
+// 并没有 classic 变体，直接调用该任务名会报 "task 'compileClassicDebugKotlin' not found"。
+// 这里注册一个别名任务，指向真实的 appDebug Kotlin 编译任务，不改变任何变体与产物。
+tasks.register("compileClassicDebugKotlin") {
+    group = "build"
+    description = "别名任务，等价于 :app:compileAppDebugKotlin"
+    dependsOn("compileAppDebugKotlin")
+}
+
 dependencies {
     //compileOnly "com.android.tools.build:gradle:$agp_version"
     //noinspection GradleDependency,GradlePackageUpdate
