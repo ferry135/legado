@@ -7,11 +7,7 @@ export const sourceRoutes = [
     name: 'book-home',
     component: sourceEditor,
   },
-  {
-    path: '/rssSource',
-    name: 'rss-home',
-    component: sourceEditor,
-  },
+  // G29-04：订阅源已下线（后端无 rss 端点），移除 /rssSource 路由残留
 ]
 
 const router = createRouter({

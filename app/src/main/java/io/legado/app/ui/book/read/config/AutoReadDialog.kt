@@ -10,7 +10,6 @@ import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
 import io.legado.app.databinding.DialogAutoReadBinding
 import io.legado.app.help.config.ReadBookConfig
-import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
@@ -49,7 +48,10 @@ class AutoReadDialog : BaseDialogFragment(R.layout.dialog_auto_read) {
             dismiss()
             return
         }
-        val bg = requireContext().bottomBackground
+        // G12-04：自动翻页面板跟随系统深色（原用 bottomBackground=阅读主题底色，
+        // 固定浅色、夜间模式下奶白卡片不随系统变深）；surface 有 values-night 变体
+        // （浅 #FAF9F7 / 深 #141312），由 DayNight 自动切换。
+        val bg = getCompatColor(R.color.surface)
         val isLight = ColorUtils.isColorLight(bg)
         val textColor = requireContext().getPrimaryTextColor(isLight)
         // 10-reader-prefs#08：弹层顶部 16dp 圆角（bg_read_sheet_top 形态），底色仍随运行时换肤

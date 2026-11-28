@@ -1,20 +1,18 @@
 import { defineStore } from 'pinia'
 import {
   emptyBookSource,
-  emptyRssSource,
   getSourceUniqueKey,
   convertSourcesToMap,
 } from '@utils/souce'
-import type { BookSoure, RssSource, Source } from '@/source'
+import type { BookSoure, Source } from '@/source'
 
-const isBookSource = /bookSource/i.test(location.href)
-const emptySource = isBookSource ? emptyBookSource : emptyRssSource
+// G29-04：订阅源已下线，编辑器仅支持书源（原按 URL 判断的 rss 分支为不可达残留）
+const emptySource = emptyBookSource
 
 export const useSourceStore = defineStore('source', {
   state: () => {
     return {
       bookSources: [] as BookSoure[], // 临时存放所有书源,
-      rssSources: [] as RssSource[], // 临时存放所有订阅源
       savedSources: [] as Source[], // 批量保存到阅读app成功的源
       currentSource: JSON.parse(JSON.stringify(emptySource)) as Source, // 当前编辑的源
       currentTab: localStorage.getItem('tabName') || 'editTab',
@@ -23,21 +21,15 @@ export const useSourceStore = defineStore('source', {
     }
   },
   getters: {
-    sources: (state): Source[] =>
-      isBookSource ? state.bookSources : state.rssSources,
+    sources: (state): Source[] => state.bookSources,
     sourcesMap: function (): Map<string, Source> {
       return convertSourcesToMap(this.sources)
     },
     savedSourcesMap: (state): Map<string, Source> =>
       convertSourcesToMap(state.savedSources),
-    currentSourceUrl: state =>
-      isBookSource
-        ? (state.currentSource as BookSoure).bookSourceUrl
-        : (state.currentSource as RssSource).sourceUrl,
+    currentSourceUrl: (state) => (state.currentSource as BookSoure).bookSourceUrl,
     searchKey: (state): string =>
-      isBookSource
-        ? (state.currentSource as BookSoure)?.ruleSearch?.checkKeyWord || '我的'
-        : '',
+      (state.currentSource as BookSoure)?.ruleSearch?.checkKeyWord || '我的',
   },
   actions: {
     startDebug() {
@@ -50,11 +42,7 @@ export const useSourceStore = defineStore('source', {
 
     //拉取源后保存
     saveSources(data: Source[]) {
-      if (isBookSource) {
-        this.bookSources = data as BookSoure[]
-      } else {
-        this.rssSources = data as RssSource[]
-      }
+      this.bookSources = data as BookSoure[]
     },
     //批量推送
     setPushReturnSources(returnSoures: Source[]) {
@@ -62,9 +50,7 @@ export const useSourceStore = defineStore('source', {
     },
     //删除源
     deleteSources(data: Source[]) {
-      const sources: Source[] = isBookSource
-        ? this.bookSources
-        : this.rssSources
+      const sources: Source[] = this.bookSources
       data.forEach(source => {
         const index = sources.indexOf(source)
         if (index > -1) sources.splice(index, 1)
@@ -127,7 +113,6 @@ export const useSourceStore = defineStore('source', {
     // clear all source
     clearAllSource() {
       this.bookSources = []
-      this.rssSources = []
       this.savedSources = []
     },
   },

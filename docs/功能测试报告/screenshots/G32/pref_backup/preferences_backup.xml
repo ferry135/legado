@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="bitmapCacheSize" value="50" />
+    <int name="clickActionBottomRight" value="1" />
+    <int name="chineseConverterType" value="0" />
+    <boolean name="changeSourceCheckAuthor" value="false" />
+    <boolean name="selectText" value="true" />
+    <boolean name="immNavigationBar" value="true" />
+    <boolean name="volumeKeyPageOnPlay" value="false" />
+    <string name="themeMode">0</string>
+    <boolean name="recordLog" value="false" />
+    <string name="defaultBookTreeUri">content://com.android.externalstorage.documents/tree/primary%3ADownload%2FBooks</string>
+    <boolean name="importKeepGroup" value="true" />
+    <boolean name="importKeepEnable" value="true" />
+    <boolean name="webService" value="false" />
+    <string name="updateToVariant">default_version</string>
+    <boolean name="showAddToShelfAlert" value="true" />
+    <boolean name="showReadTitleAddition" value="true" />
+    <boolean name="textFullJustify" value="true" />
+    <boolean name="volumeKeyPage" value="true" />
+    <string name="prevKeyCodes"></string>
+    <boolean name="webServiceWakeLock" value="false" />
+    <int name="webPort" value="1122" />
+    <int name="colorPrimary" value="-38100" />
+    <boolean name="keyPageOnLongPress" value="false" />
+    <string name="bookImportFileName">var m=src.match(/^(.+?)_(.+?)$/);if(m){name=m[1];author=m[2];}</string>
+    <int name="colorAccentNight" value="-38100" />
+    <boolean name="openBookInfoByClickTitle" value="false" />
+    <boolean name="optimizeRender" value="false" />
+    <int name="colorBackgroundNight" value="-15461614" />
+    <boolean name="changeSourceLoadWordCount" value="true" />
+    <boolean name="process_text" value="true" />
+    <boolean name="mediaButtonOnExit" value="true" />
+    <boolean name="exportNoChapterName" value="false" />
+    <string name="nextKeyCodes"></string>
+    <boolean name="shareLayout" value="false" />
+    <int name="clickActionBottomCenter" value="1" />
+    <boolean name="precisionSearch" value="false" />
+    <int name="localBookImportSort" value="2" />
+    <int name="bookshelfSort" value="2" />
+    <string name="web_dav_password">g30pass</string>
+    <boolean name="defaultToRead" value="false" />
+    <boolean name="replaceEnableDefault" value="true" />
+    <boolean name="tocUiUseReplace" value="false" />
+    <string name="searchGroup"></string>
+    <boolean name="auto_refresh" value="false" />
+    <boolean name="ignoreAudioFocus" value="false" />
+    <boolean name="mouseWheelPage" value="true" />
+    <boolean name="showBookshelfFastScroller" value="true" />
+    <boolean name="readUrlInBrowser" value="false" />
+    <boolean name="showMangaUi" value="true" />
+    <boolean name="hideNavigationBar" value="false" />
+    <int name="colorPrimaryNight" value="-38100" />
+    <int name="batchChangeSourceDelay" value="0" />
+    <string name="screenOrientation">0</string>
+    <boolean name="autoClearExpired" value="true" />
+    <boolean name="textBottomJustify" value="true" />
+    <string name="fontFolder">/SD/Fonts</string>
+    <string name="doubleHorizontalPage">0</string>
+    <string name="episodeExportFileName">name+epubIndex</string>
+    <boolean name="changeSourceLoadToc" value="true" />
+    <string name="keep_light">0</string>
+    <int name="colorBackground" value="-329225" />
+    <boolean name="pauseReadAloudWhilePhoneCalls" value="true" />
+    <boolean name="noAnimScrollPage" value="false" />
+    <boolean name="previewImageByClick" value="false" />
+    <boolean name="readAloudByPage" value="true" />
+    <boolean name="exportUseReplace" value="false" />
+    <boolean name="webDavCacheBackup" value="false" />
+    <string name="defaultHomePage">bookshelf</string>
+    <int name="exportType" value="0" />
+    <boolean name="readBarStyleFollowPage" value="false" />
+    <int name="ttsTimer" value="0" />
+    <string name="bookExportFileName"></string>
+    <boolean name="syncBookProgressPlus" value="false" />
+    <boolean name="expandTextMenu" value="false" />
+    <int name="colorBottomBackgroundNight" value="-15001321" />
+    <boolean name="transparentStatusBar" value="true" />
+    <int name="clickActionTopCenter" value="2" />
+    <string name="backupUri">content://com.android.externalstorage.documents/tree/primary%3ADCIM</string>
+    <int name="imageRetainNum" value="0" />
+    <boolean name="audioPlayWakeLock" value="true" />
+    <string name="language">zh</string>
+    <int name="clickActionMiddleLeft" value="2" />
+    <int name="preDownloadNum" value="10" />
+    <int name="clickActionTopRight" value="1" />
+    <int name="clickActionMiddleRight" value="1" />
+    <string name="appTtsEngine">-100</string>
+    <boolean name="ttsFollowSys" value="true" />
+    <boolean name="onlyLatestBackup" value="true" />
+    <boolean name="importKeepName" value="true" />
+    <string name="searchScope"></string>
+    <boolean name="exportPictureFile" value="false" />
+    <int name="readStyleSelect" value="1" />
+    <int name="threadCount" value="16" />
+    <boolean name="showBrightnessView" value="true" />
+    <string name="webDavDeviceName">G30TestDevice</string>
+    <int name="saveTabPosition" value="1" />
+    <boolean name="mediaButtonPerNext" value="true" />
+    <long name="remoteServerId" value="1794942342217" />
+    <boolean name="paddingDisplayCutouts" value="false" />
+    <string name="web_dav_account">g30user</string>
+    <boolean name="syncBookProgress" value="true" />
+    <int name="colorBottomBackground" value="-260" />
+    <int name="sourceEditMaxLine" value="15" />
+    <boolean name="showDiscovery" value="true" />
+    <boolean name="tocCountWords" value="true" />
+    <string name="checkSource">校验超时：180秒&#10;校验项目： 搜索 发现 详情 目录 正文</string>
+    <string name="webDavDir">g30dir2</string>
+    <string name="launcherIcon">ic_launcher</string>
+    <int name="pageTouchSlop" value="0" />
+    <boolean name="recordHeapDump" value="false" />
+    <int name="colorAccent" value="-38100" />
+    <int name="bookGroupStyle" value="0" />
+    <boolean name="parallelExportBook" value="false" />
+    <boolean name="autoChangeSource" value="true" />
+    <int name="autoReadSpeed" value="61" />
+    <int name="comicStyleSelect" value="1" />
+    <string name="importBookPath">file:///storage/emulated/0/Download/g27</string>
+    <int name="clickActionTopLeft" value="2" />
+    <boolean name="brightnessAuto" value="true" />
+    <int name="contentReadAloudMod" value="0" />
+    <boolean name="readAloudByMediaButton" value="false" />
+    <int name="ttsSpeechRate" value="5" />
+    <boolean name="enableCustomExport" value="false" />
+    <boolean name="useZhLayout" value="false" />
+    <boolean name="disableReturnKey" value="false" />
+    <boolean name="hideStatusBar" value="false" />
+    <int name="system_typefaces" value="0" />
+    <boolean name="changeSourceLoadInfo" value="true" />
+    <boolean name="readBodyToLh" value="true" />
+    <int name="brightness" value="100" />
+    <string name="web_dav_url">http://10.0.2.2:8888/dav/</string>
+    <int name="clickActionBottomLeft" value="2" />
+    <boolean name="antiAlias" value="false" />
+    <string name="progressBarBehavior">page</string>
+    <boolean name="readAloudWakeLock" value="true" />
+    <boolean name="streamReadAloudAudio" value="true" />
+</map>

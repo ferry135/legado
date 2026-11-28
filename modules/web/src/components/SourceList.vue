@@ -121,14 +121,14 @@ const importSourceFile = () => {
   input.click()
 }
 
-const isBookSource = /bookSource/i.test(window.location.href)
 const outExport = () => {
   const exportFile = document.createElement('a')
   const sources =
       sourceUrlSelect.value.length === 0
         ? sourcesFiltered.value
         : sourceSelect.value,
-    sourceType = isBookSource ? 'BookSource' : 'RssSource'
+    // G29-04：订阅源已下线，导出恒为书源类型
+    sourceType = 'BookSource'
 
   exportFile.download = `${sourceType}_${Date()
     .replace(/.*?\s(\d+)\s(\d+)\s(\d+:\d+:\d+).*/, '$2$1$3')

@@ -1,0 +1,50 @@
+[
+  {
+    "accentColor": "#FF6B2C",
+    "backgroundColor": "#FAF9F7",
+    "bottomBackground": "#FFFEFC",
+    "isNightTheme": false,
+    "primaryColor": "#FF6B2C",
+    "themeName": "默认"
+  },
+  {
+    "accentColor": "#AD1457",
+    "backgroundColor": "#F5F5F5",
+    "bottomBackground": "#EEEEEE",
+    "isNightTheme": false,
+    "primaryColor": "#03A9F4",
+    "themeName": "典雅蓝"
+  },
+  {
+    "accentColor": "#E0E0E0",
+    "backgroundColor": "#424242",
+    "bottomBackground": "#424242",
+    "isNightTheme": true,
+    "primaryColor": "#303030",
+    "themeName": "黑白"
+  },
+  {
+    "accentColor": "#FFFFFF",
+    "backgroundColor": "#000000",
+    "bottomBackground": "#000000",
+    "isNightTheme": true,
+    "primaryColor": "#000000",
+    "themeName": "A屏黑"
+  },
+  {
+    "accentColor": "#FF4081",
+    "backgroundColor": "#FFFFFF",
+    "bottomBackground": "#FFFFFF",
+    "isNightTheme": false,
+    "primaryColor": "#3F51B5",
+    "themeName": "G25主题浅"
+  },
+  {
+    "accentColor": "#FF4081",
+    "backgroundColor": "#303030",
+    "bottomBackground": "#212121",
+    "isNightTheme": true,
+    "primaryColor": "#212121",
+    "themeName": "G25主题深"
+  }
+]

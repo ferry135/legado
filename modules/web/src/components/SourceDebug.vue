@@ -55,9 +55,8 @@ const startDebug = async () => {
   )
 }
 
-const isBookSource = computed(() => {
-  return /bookSource/i.test(window.location.href)
-})
+// G29-04：订阅源已下线，调试面板仅用于书源（原按 URL 判断的 rss 分支为不可达残留）
+const isBookSource = computed(() => true)
 </script>
 
 <style lang="scss" scoped>

@@ -7,22 +7,15 @@
 </template>
 <script setup lang="ts">
 import bookSourceConfig from '@/config/bookSourceEditConfig'
-import rssSourceConfig from '@/config/rssSourceEditConfig'
 import '@/assets/sourceeditor.css'
 import { useDark } from '@vueuse/core'
 import type { SourceConfig } from '@/config/sourceConfig'
 
 useDark()
 
-let config: SourceConfig
-
-if (/bookSource/i.test(location.href)) {
-  config = bookSourceConfig as SourceConfig
-  document.title = '书源管理'
-} else {
-  config = rssSourceConfig as SourceConfig
-  document.title = '订阅源管理'
-}
+// G29-04：订阅源已下线，编辑器仅支持书源（原按 URL 判断的 rss 配置分支为不可达残留）
+const config = bookSourceConfig as SourceConfig
+document.title = '书源管理'
 </script>
 <style lang="scss" scoped>
 .editor {

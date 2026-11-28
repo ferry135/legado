@@ -100,7 +100,21 @@ class CodeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
             },
         )
         addTextChangedListener(mEditorTextWatcher)
+        // G20-06：关键字补全下拉——CodeView 继承 AutoCompleteTextView 但全仓库从未
+        // setAdapter，且 AutoCompleteTextView.enoughToFilter() 恒 true（一旦有 adapter
+        // 就弹全量列表）。这里挂书源/JS 常用关键字词库，并覆盖过滤门槛：至少输入 1 个
+        // 字符才弹候选（输入 `js.` 等 token 即出现下拉）。
+        setAdapter(
+            android.widget.ArrayAdapter(
+                context,
+                android.R.layout.simple_dropdown_item_1line,
+                KEYWORDS,
+            ),
+        )
+        threshold = 1
     }
+
+    override fun enoughToFilter(): Boolean = length() > 0
 
     override fun showDropDown() {
         val screenPoint = IntArray(2)
@@ -402,5 +416,34 @@ class CodeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     companion object {
         private val PATTERN_LINE = Pattern.compile("(^.+$)+", Pattern.MULTILINE)
         private val PATTERN_TRAILING_WHITE_SPACE = Pattern.compile("[\\t ]+$", Pattern.MULTILINE)
+
+        /** G20-06：书源规则/JS 常用关键字词库（按使用频度排序） */
+        private val KEYWORDS =
+            arrayOf(
+                "java.",
+                "java.ajax",
+                "java.getVerificationCode",
+                "java.getCookie",
+                "java.getZipString",
+                "java.getString",
+                "java.log",
+                "java.toast",
+                "js.",
+                "JSON.parse",
+                "JSON.stringify",
+                "source.",
+                "book.",
+                "chapter.",
+                "@js:",
+                "@css:",
+                "@Json:",
+                "@XPath:",
+                "||",
+                "&&",
+                "%%",
+                "var ",
+                "function ",
+                "return ",
+            )
     }
 }

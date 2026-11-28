@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="bottomBackground" value="-260" />
+    <int name="accent_color" value="-38100" />
+    <int name="backgroundColor" value="-329225" />
+    <int name="primary_color_dark" value="-1679320" />
+    <boolean name="is_configured" value="true" />
+    <int name="primary_color" value="-38100" />
+    <long name="values_changed" value="1795027033141" />
+</map>

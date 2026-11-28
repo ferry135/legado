@@ -120,27 +120,21 @@ const saveBook = (book: BaseBook) =>
 const deleteBook = (book: BaseBook) =>
   ajax.post<LeagdoApiResponse<string>>('deleteBook', book)
 
-const isBookSource = /bookSource/i.test(location.href)
+// G29-04：订阅源已下线（后端 HttpServer 无 rss 端点），编辑器仅支持书源，
+// API 固定走书源端点（原按 URL 判断的 rss 分支为不可达残留）。
 
 // 源编辑API
 // Http
-const getSources = () =>
-  isBookSource ? ajax.get('getBookSources') : ajax.get('getRssSources')
+const getSources = () => ajax.get('getBookSources')
 
 const saveSource = (data: Source) =>
-  isBookSource
-    ? ajax.post<LeagdoApiResponse<string>>('saveBookSource', data)
-    : ajax.post<LeagdoApiResponse<string>>('saveRssSource', data)
+  ajax.post<LeagdoApiResponse<string>>('saveBookSource', data)
 
 const saveSources = (data: Source[]) =>
-  isBookSource
-    ? ajax.post<LeagdoApiResponse<Source[]>>('saveBookSources', data)
-    : ajax.post<LeagdoApiResponse<Source[]>>('saveRssSources', data)
+  ajax.post<LeagdoApiResponse<Source[]>>('saveBookSources', data)
 
 const deleteSource = (data: Source[]) =>
-  isBookSource
-    ? ajax.post<LeagdoApiResponse<string>>('deleteBookSources', data)
-    : ajax.post<LeagdoApiResponse<string>>('deleteRssSources', data)
+  ajax.post<LeagdoApiResponse<string>>('deleteBookSources', data)
 
 // webSocket
 const debug = (
@@ -149,10 +143,7 @@ const debug = (
   /** @type {(data: string) => void} */ onReceive: (data: string) => void,
   /** @type {() => void} */ onFinish: () => void,
 ) => {
-  const url = new URL(
-    `${isBookSource ? 'bookSource' : 'rssSource'}Debug`,
-    legado_webSocket_entry_point,
-  )
+  const url = new URL('bookSourceDebug', legado_webSocket_entry_point)
 
   const socket = new WebSocket(url)
   socket.onerror = wsOnError
