@@ -1,13 +1,17 @@
 package io.legado.app.ui.book.read.config
 
+import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
@@ -44,6 +48,10 @@ class HttpTtsEditDialog() :
     private val binding by viewBinding(DialogHttpTtsEditBinding::bind)
     private val viewModel by viewModels<HttpTtsEditViewModel>()
 
+    /** G11-05：弹窗显示期间宿主 Activity / 宿主弹窗窗口的原 softInputMode，onStop 还原用 */
+    private var originActivitySoftInputMode = 0
+    private var originParentDialogSoftInputMode = 0
+
     /** 表单内可聚焦的输入框（CodeView 为 AutoCompleteTextView 子类） */
     private val editFields by lazy {
         // 显式指定元素类型为 View：tvName 是 ThemeEditText(AppCompatEditText)、其余是
@@ -65,13 +73,58 @@ class HttpTtsEditDialog() :
         super.onStart()
         // 10-reader-prefs#05/#06：统一 scrim_dialog 遮罩（applyDialogScrim = 50% 黑）；0.9 高近全屏弹层
         dialog?.window?.applyDialogScrim()
-        // G11-05：窗口既不缩放也不平移（ADJUST_NOTHING）——软键盘弹出时弹窗整体位置不变，
-        // 工具栏「保存」按钮的屏幕坐标恒定，键盘弹出前后用同一固定坐标点击不再落空
-        // （此前 PAN 会把弹窗整体上移 110px，缓存的保存坐标点空落到「名称」输入框内）。
-        // 键盘遮住靠下的字段（登录 url/loginUi/header 等）由 setupFormScroll 负责：
-        // 收缩表单可视区并把聚焦字段滚进来，工具栏位置不受影响。
-        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        // G11-05：软键盘弹出时弹窗整体位置不变，工具栏「保存」按钮的屏幕坐标恒定，
+        // 键盘弹出前后用同一固定坐标点击不再落空（此前系统把弹窗帧按 IME 重算，
+        // 整体上移 110px，缓存的保存坐标点空落到「名称」输入框内）。
+        // API 30+ 采用 edge-to-edge（复验 R3 证据：仅设 ADJUST_NOTHING 时弹窗窗口
+        // sim 仍为 pan、帧随 IME 上移 110px；宿主窗口固定为 NOTHING 也不够）——
+        // setDecorFitsSystemWindows(false) 后系统不再对该窗口做 pan/resize，IME inset
+        // 直接下发视图树，由 setupFormScroll 收缩表单可视区并把聚焦字段滚进来，
+        // 工具栏位置不受影响；键盘遮住靠下的字段（登录 url/loginUi/header 等）由此兜住。
+        // API 30 以下无 ime inset 兼容回调，仍走框架 ADJUST_RESIZE。
+        dialog?.window?.apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+                WindowCompat.setDecorFitsSystemWindows(this, false)
+            } else {
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+            // G11-05：框架对 Dialog 窗口强制 INSET_PARENT_FRAME_BY_IME 私有标志
+            // （复验 R3c 实测：WindowLayout 无视 sim=nothing 将共享父帧按 IME 内缩 820px，
+            // 默认定位的弹窗随钳位上移 110px，保存固定坐标点击落空）。改为顶部锚定：
+            // 父帧只从底部被内缩、上缘恒定 → 弹窗 top 恒定，工具栏「保存」不动；
+            // 键盘遮住靠下字段（登录 url/loginUi/header 等）由 setupFormScroll
+            // 收缩表单可视区并把聚焦字段滚进来兜底。
+            setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        }
+        // G11-05：本弹窗经 Fragment.showDialogFragment 以 childFragmentManager 显示，
+        // Dialog 的 parent window 是宿主弹窗 SpeakEngineDialog 的窗口（复验 R3b 实测：
+        // 该窗口 sim=adjust=pan，IME 弹出时被系统 pan 上移 110px，本弹窗帧随父钳位上移；
+        // 宿主 Activity 窗口已固定为 NOTHING 且不动，但父弹窗未固定仍会压缩）。
+        // 显示期间把宿主弹窗窗口与 Activity 窗口一并固定为 ADJUST_NOTHING，
+        // onStop 还原，不影响朗读弹窗/阅读页自身的键盘行为。
+        activity?.window?.let { win ->
+            originActivitySoftInputMode = win.attributes.softInputMode
+            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        }
+        (parentFragment as? DialogFragment)?.dialog?.window?.let { win ->
+            originParentDialogSoftInputMode = win.attributes.softInputMode
+            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        }
         setLayout(ViewGroup.LayoutParams.MATCH_PARENT, 0.9f)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (originActivitySoftInputMode != 0) {
+            activity?.window?.setSoftInputMode(originActivitySoftInputMode)
+            originActivitySoftInputMode = 0
+        }
+        if (originParentDialogSoftInputMode != 0) {
+            (parentFragment as? DialogFragment)?.dialog?.window
+                ?.setSoftInputMode(originParentDialogSoftInputMode)
+            originParentDialogSoftInputMode = 0
+        }
     }
 
     override fun onFragmentCreated(

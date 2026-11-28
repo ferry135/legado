@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.SeekBar
@@ -116,10 +117,33 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
         super.onStart()
         // read-bg-text-config#01/§05：现状平底无遮罩浮窗（clearFlags(FLAG_DIM_BEHIND) +
         // dimAmount=0 + @color/background）→ 16dp 顶圆角底部弹层（透明窗底 + scrim_dialog 50% +
-        // 底部重力，PaddingConfigDialog 同款）；高 80% 屏防溢出（内部 NestedScrollView 滚动）
-        dialog?.window?.applyBottomSheetWindow(
-            (resources.displayMetrics.heightPixels * 0.8f).toInt(),
+        // 底部重力，PaddingConfigDialog 同款）；卡片高 80% 屏封顶防溢出（内部 NestedScrollView 滚动）
+        val cap = (resources.displayMetrics.heightPixels * 0.8f).toInt()
+        dialog?.window?.applyBottomSheetWindow(cap)
+        // G09-02：状态栏图标 tint 由「覆盖状态栏区域的窗口」的 appearance 决定（复测 R2b dumpsys
+        // 佐证：80% 高底部弹窗的外观位进得了 SystemUI mAppearance，却进不了 AppearanceRegion
+        // 状态栈——窗口帧不覆盖状态栏区域；宿主 Activity 失焦后其 appearance 请求又被系统丢弃）。
+        // 故把弹窗窗口拉满全屏高（透明窗底 + 卡片底部锚定，视觉不变），使弹窗窗口覆盖状态栏
+        // 区域，开关的外观请求（applyStatusIconDark 设弹窗窗口）即时驱动状态栏图标 tint；
+        // 卡片仍按内容自适应、80% 屏封顶。
+        dialog?.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
         )
+        binding.root.let { sheet ->
+            (sheet.layoutParams as? FrameLayout.LayoutParams)?.gravity = Gravity.BOTTOM
+            // 预量内容自然高度：短内容保持原样短卡，超高内容封顶 cap 交给滚动
+            val content = sheet.getChildAt(0)
+            content?.measure(
+                View.MeasureSpec.makeMeasureSpec(
+                    resources.displayMetrics.widthPixels,
+                    View.MeasureSpec.EXACTLY,
+                ),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val cardHeight = (content?.measuredHeight ?: cap).coerceAtMost(cap)
+            sheet.layoutParams = sheet.layoutParams.apply { height = cardHeight }
+        }
     }
 
     override fun onFragmentCreated(

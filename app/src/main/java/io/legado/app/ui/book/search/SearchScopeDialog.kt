@@ -1,6 +1,7 @@
 package io.legado.app.ui.book.search
 
 import android.annotation.SuppressLint
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
@@ -24,7 +26,6 @@ import io.legado.app.databinding.ItemRadioButtonBinding
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.flowWithLifecycleAndDatabaseChange
 import io.legado.app.utils.hideSoftInput
-import io.legado.app.utils.imeHeight
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -52,10 +53,21 @@ class SearchScopeDialog : BaseDialogFragment(R.layout.dialog_search_scope) {
     override fun onStart() {
         super.onStart()
         setLayout(0.9f, 0.8f)
-        // 键盘弹出时窗口 resize 而非 pan，底栏「全部书源/取消/确认」保持可见（G06-04）
-        dialog?.window?.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
-        )
+        // G06-04：键盘弹出时底栏「全部书源/取消/确认」被键盘遮挡。
+        // API 30+ 浮窗 Dialog 默认 decorFitsSystemWindows=true，IME inset 被框架消费用于
+        // 平移窗口（复测 R1a 证据：窗口整体 pan 221px、视图树 ime 恒为 0），
+        // ADJUST_RESIZE 与 initKeyboardAvoid 的底部 padding 方案都拿不到 inset。
+        // 改为 edge-to-edge（不 fit system windows）+ ADJUST_NOTHING，IME inset 直接
+        // 下发到视图树，由 initKeyboardAvoid 按 inset 补底部 padding；API 30 以下
+        // 无 ime inset 兼容回调，仍走框架 ADJUST_RESIZE。
+        dialog?.window?.apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+                WindowCompat.setDecorFitsSystemWindows(this, false)
+            } else {
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+        }
     }
 
     override fun onFragmentCreated(
@@ -93,19 +105,23 @@ class SearchScopeDialog : BaseDialogFragment(R.layout.dialog_search_scope) {
 
     /**
      * 键盘遮挡底栏（G06-04）：
-     * 本弹窗是固定 0.8 屏高的浮窗，SOFT_INPUT_ADJUST_RESIZE 对浮窗不生效，
-     * 键盘弹出后底栏「全部书源/取消/确认」被键盘盖住。
-     * 改为按 IME inset 给根布局补底部内边距：ime inset 以窗口底边为基准，
-     * 数值正好是键盘盖住窗口的高度，补上后底栏被顶到键盘上缘、保持可见。
+     * onStart 已将本浮窗改为 edge-to-edge + ADJUST_NOTHING（API 30+），IME inset
+     * 直接下发到视图树。这里按 inset 给根布局补底部内边距：ime inset 以窗口底边
+     * 为基准，数值是键盘盖住窗口的高度；并上 systemBars 兜底（窗口下缘若探入
+     * 导航栏区域一并避让），补上后底栏被顶到键盘上缘、保持可见。
      */
     private fun initKeyboardAvoid() {
         val initialBottomPadding = binding.root.paddingBottom
         fun applyImePadding(insets: WindowInsetsCompat) {
+            val bottomInset = insets
+                .getInsets(
+                    WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.systemBars(),
+                ).bottom
             binding.root.setPadding(
                 binding.root.paddingLeft,
                 binding.root.paddingTop,
                 binding.root.paddingRight,
-                initialBottomPadding + insets.imeHeight,
+                initialBottomPadding + bottomInset,
             )
         }
         binding.root.setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
