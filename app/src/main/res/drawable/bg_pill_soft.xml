@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 「使用中」pill 底（theme-list 稿 primary-soft ↔ primary_soft 令牌，明 #FFF0E6 / 暗 #3A241B） -->
+<!-- 「使用中」pill 底：G34-01 起由 ThemeListDialog.Adapter:convert 运行时按主题色动态注入；
+     此处透明仅作 XML Preview 兜底，避免写死 primary_soft 固定色令牌。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="99dp" />
-    <solid android:color="@color/primary_soft" />
+    <solid android:color="@android:color/transparent" />
 </shape>

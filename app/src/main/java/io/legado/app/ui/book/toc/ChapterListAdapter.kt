@@ -19,9 +19,9 @@ import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeUtils
-import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryColor
-import io.legado.app.utils.ColorUtils
+import io.legado.app.lib.theme.themeSoftBg
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.gone
 import io.legado.app.utils.longToastOnUi
@@ -30,7 +30,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.pow
 
 class ChapterListAdapter(
     context: Context,
@@ -187,21 +186,9 @@ class ChapterListAdapter(
         item: BookChapter,
     ) = binding.run {
         if (isDur && !item.isVolume) {
-            val primary = context.primaryColor
-            val lightBg = ColorUtils.isColorLight(context.backgroundColor)
-            // 柔光底 = 行底 × 主题色低透明度叠层（浅 12% / 深 20%），形态沿用项目 SpeakEngineDialog 软底
-            val softBg = ColorUtils.blendColors(
-                context.backgroundColor,
-                primary,
-                if (lightBg) 0.12f else 0.20f,
-            )
-            // 前景色：浅底压暗主题色、深底提亮，逐步调到与柔光底 ≥4.5:1（AA）
-            var fg = if (lightBg) ColorUtils.shiftColor(primary, 0.6f) else primary
-            repeat(20) {
-                if (getContrastRatio(fg, softBg) < 4.5f) {
-                    fg = ColorUtils.shiftColor(fg, if (lightBg) 0.9f else 1.1f)
-                }
-            }
+            // 主题色动态派生（工具在 lib/theme/MaterialValueHelper，全项目统一口径）
+            val softBg = context.themeSoftBg()
+            val fg = context.themeSoftForeground(softBg)
             tvChapterName.setTextColor(fg)
             tvChapterName.setTypeface(null, Typeface.BOLD)
             tvChapterItem.background = RippleDrawable(
@@ -229,26 +216,6 @@ class ChapterListAdapter(
                     ThemeUtils.resolveDrawable(context, android.R.attr.selectableItemBackground)
             }
         }
-    }
-
-    /** WCAG 相对亮度对比度。 */
-    private fun getContrastRatio(
-        c1: Int,
-        c2: Int,
-    ): Float {
-        fun luminance(c: Int): Float {
-            val r = android.graphics.Color.red(c) / 255f
-            val g = android.graphics.Color.green(c) / 255f
-            val b = android.graphics.Color.blue(c) / 255f
-            val rf = if (r <= 0.03928f) r / 12.92f else ((r + 0.055f) / 1.055f).pow(2.4f)
-            val gf = if (g <= 0.03928f) g / 12.92f else ((g + 0.055f) / 1.055f).pow(2.4f)
-            val bf = if (b <= 0.03928f) b / 12.92f else ((b + 0.055f) / 1.055f).pow(2.4f)
-            return 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
-        }
-        val l1 = luminance(c1)
-        val l2 = luminance(c2)
-        val (hi, lo) = if (l1 > l2) l1 to l2 else l2 to l1
-        return (hi + 0.05f) / (lo + 0.05f)
     }
 
     private fun upHasCache(

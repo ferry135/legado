@@ -17,6 +17,8 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource
 import io.legado.app.databinding.DialogAddToBookshelfBinding
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.ui.book.info.BookInfoActivity
@@ -88,6 +90,10 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
             // 12-missed-2 #19：载入完成后展示书籍信息进入确认态，不再自动跳转
             showBookInfo(it)
         }
+        // G34-01 换肤一致性：确认/阅读按钮文字改主题色动态派生（替代写死 on_primary_soft 橙色）
+        val okColor = requireContext().themeSoftForeground(requireContext().backgroundColor)
+        binding.tvOk.setTextColor(okColor)
+        binding.tvRead.setTextColor(okColor)
         binding.tvOk.setOnClickListener {
             viewModel.book?.let { book ->
                 viewModel.saveSearchBook(book) {

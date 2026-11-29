@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 主色柔光圆角标签（8dp）：primary-soft 底，文字用 on_primary_soft（亮）/ primary（暗） -->
-<!-- 用于 02 chip-soft、04 chip.k、06 规则徽标、07 chiptag、08 srcchip -->
+<!-- 主色柔光圆角标签（8dp）：G34-01 起底色由 BookInfoActivity:upChipThemeColors 运行时按主题色动态注入；
+     此处透明仅作 XML Preview 兜底，避免写死 primary_soft 固定橙色令牌。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/primary_soft" />
+    <solid android:color="@android:color/transparent" />
     <corners android:radius="@dimen/corner_radius_sm" />
 </shape>

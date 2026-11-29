@@ -12,6 +12,8 @@ import io.legado.app.databinding.DialogBookmarkBinding
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.setLayout
@@ -72,6 +74,8 @@ class BookmarkDialog() : BaseDialogFragment(R.layout.dialog_bookmark, true) {
         binding.vwBookText.background = fieldBackground
         binding.vwNote.background = fieldBackground
         binding.run {
+            // G34-01 换肤一致性：确定按钮文字改主题色动态派生（替代写死 on_primary_soft 橙色）
+            tvOk.setTextColor(requireContext().themeSoftForeground(requireContext().backgroundColor))
             tvChapterName.text = bookmark.chapterName
             editBookText.setText(bookmark.bookText)
             editContent.setText(bookmark.content)

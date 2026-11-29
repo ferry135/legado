@@ -24,6 +24,7 @@ import io.legado.app.databinding.ItemGroupSelectBinding
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.ui.widget.recycler.LiftItemTouchCallback
@@ -31,7 +32,6 @@ import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.dpToPx
-import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.launchCollectWithLifecycle
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.showDialogFragment
@@ -124,12 +124,11 @@ class GroupSelectDialog() :
         binding.tvCancel.setOnClickListener {
             dismissAllowingStateLoss()
         }
-        // 底栏「确定」：亮色主色文字压浅弹层（setSheetBackground(backgroundColor)）约 2.8:1 不达 AA，
-        // 按 12-missed-2 #s29 同方案（口径同 GroupManageDialog/SourcePickerDialog）：
-        // 亮底改深主色 on_primary_soft，暗底仍随 ThemeStore.accentColor 换肤
+        // 底栏「确定」：亮色主色文字压浅弹层不达 AA，亮底改用主题色动态派生的深前景（跟随换肤，
+        // 口径同 GroupManageDialog/SourcePickerDialog）；暗底仍随 ThemeStore.accentColor 换肤
         binding.tvOk.setTextColor(
             if (ColorUtils.isColorLight(requireContext().backgroundColor)) {
-                requireContext().getCompatColor(R.color.on_primary_soft)
+                requireContext().themeSoftForeground(requireContext().backgroundColor)
             } else {
                 requireContext().accentColor
             },

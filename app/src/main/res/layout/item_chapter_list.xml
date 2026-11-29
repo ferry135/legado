@@ -12,7 +12,7 @@
     android:paddingRight="16dp"
     android:paddingBottom="11dp">
 
-    <!-- 当前阅读章左侧指示条（G34-01）：on_primary_soft 明暗成对（明 #B34A15 / 暗 #FF6B2C），
+    <!-- 当前阅读章左侧指示条（G34-01）：主题色动态派生前景（G34-01，运行时注入），
          负 margin 抵消根布局 16/11dp 内边距使指示条通栏贴左边缘 -->
     <View
         android:id="@+id/view_dur_indicator"
@@ -21,7 +21,7 @@
         android:layout_marginLeft="-16dp"
         android:layout_marginTop="-11dp"
         android:layout_marginBottom="-11dp"
-        android:background="@color/on_primary_soft"
+        android:background="@android:color/transparent"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintLeft_toLeftOf="parent"

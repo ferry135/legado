@@ -93,7 +93,7 @@
         app:layout_constraintRight_toRightOf="parent"
         app:layout_constraintTop_toTopOf="@id/book_info" />
 
-    <!-- 12-missed-2 #19：动作钮按稿 .dact.pri 亮色取深主色 on_primary_soft
+    <!-- 12-missed-2 #19：动作钮亮色取主题色动态派生前景（G34-01，运行时注入）
          （AccentTextView 运行时主色 #FF6B2C 亮色压白 2.84:1 不达标），暗色跟随主色 -->
     <!-- G25-07：tvOk 仅跳详情不入架，文案改为「查看详情」 -->
     <TextView
@@ -102,7 +102,7 @@
         android:layout_height="wrap_content"
         android:padding="16dp"
         android:text="@string/view_details"
-        android:textColor="@color/on_primary_soft"
+        android:textColor="@color/primaryText"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintRight_toRightOf="parent"
@@ -125,7 +125,7 @@
         android:layout_height="wrap_content"
         android:padding="16dp"
         android:text="@string/reading"
-        android:textColor="@color/on_primary_soft"
+        android:textColor="@color/primaryText"
         android:visibility="invisible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintLeft_toLeftOf="parent" />

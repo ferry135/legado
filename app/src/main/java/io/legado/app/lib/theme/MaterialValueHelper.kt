@@ -4,6 +4,7 @@ package io.legado.app.lib.theme
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
@@ -12,6 +13,7 @@ import io.legado.app.R
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
+import kotlin.math.pow
 
 /**
  * @author Karim Abou Zeid (kabouzeid)
@@ -160,3 +162,50 @@ val Context.alertCardBackground: GradientDrawable
         background.setColor(backgroundColor)
         return background
     }
+
+// —— G34-01 主题色动态派生：替代写死的 on_primary_soft/primary_soft（固定橙色，不随换肤）——
+
+/** WCAG 相对亮度对比度（0~21）。 */
+fun contrastRatio(
+    @ColorInt c1: Int,
+    @ColorInt c2: Int,
+): Float {
+    fun luminance(c: Int): Float {
+        val r = Color.red(c) / 255f
+        val g = Color.green(c) / 255f
+        val b = Color.blue(c) / 255f
+        val rf = if (r <= 0.03928f) r / 12.92f else ((r + 0.055f) / 1.055f).pow(2.4f)
+        val gf = if (g <= 0.03928f) g / 12.92f else ((g + 0.055f) / 1.055f).pow(2.4f)
+        val bf = if (b <= 0.03928f) b / 12.92f else ((b + 0.055f) / 1.055f).pow(2.4f)
+        return 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
+    }
+    val l1 = luminance(c1)
+    val l2 = luminance(c2)
+    val hi = maxOf(l1, l2)
+    val lo = minOf(l1, l2)
+    return (hi + 0.05f) / (lo + 0.05f)
+}
+
+/** 主题色柔光底：行底/卡底叠 themeColor 低透明度（浅 12% / 深 20%）。 */
+@ColorInt
+fun Context.themeSoftBg(
+    @ColorInt base: Int = backgroundColor,
+    @ColorInt theme: Int = primaryColor,
+    light: Boolean = ColorUtils.isColorLight(base),
+): Int = ColorUtils.blendColors(base, theme, if (light) 0.12f else 0.20f)
+
+/** 主题色柔光底上的前景色：浅底压暗主题色、深底提亮，循环校准到 ≥4.5:1（AA）。 */
+@ColorInt
+fun Context.themeSoftForeground(
+    @ColorInt bg: Int,
+    @ColorInt theme: Int = primaryColor,
+    light: Boolean = ColorUtils.isColorLight(bg),
+): Int {
+    var fg = if (light) ColorUtils.shiftColor(theme, 0.6f) else theme
+    repeat(20) {
+        if (contrastRatio(fg, bg) < 4.5f) {
+            fg = ColorUtils.shiftColor(fg, if (light) 0.9f else 1.1f)
+        }
+    }
+    return fg
+}

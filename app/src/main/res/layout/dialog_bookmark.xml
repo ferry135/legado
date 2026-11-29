@@ -198,14 +198,14 @@
                     android:textColor="@color/secondaryText"
                     tools:ignore="RtlHardcoded" />
 
-                <!-- 12-missed-2:62/#19：确定亮色取深主色 on_primary_soft 保 AA 对比，暗色回主色 -->
+                <!-- 12-missed-2:62/#19：确定按钮文字取主题色动态派生前景（G34-01，运行时注入） -->
                 <TextView
                     android:id="@+id/tv_ok"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:padding="12dp"
                     android:text="@string/ok"
-                    android:textColor="@color/on_primary_soft"
+                    android:textColor="@color/primaryText"
                     tools:ignore="RtlHardcoded" />
 
             </LinearLayout>

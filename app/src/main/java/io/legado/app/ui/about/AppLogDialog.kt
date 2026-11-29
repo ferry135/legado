@@ -17,6 +17,8 @@ import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.constant.AppLog
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemAppLogBinding
+import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.ui.widget.dialog.TextDialog
 import io.legado.app.utils.LogUtils
 import io.legado.app.utils.getCompatColor
@@ -92,6 +94,8 @@ class AppLogDialog :
             // 12-missed-2 #04：含异常条目用 error 色并提示可点按查看堆栈
             if (item.third != null) {
                 binding.textMessage.setTextColor(getCompatColor(R.color.error))
+                // G34-01 换肤一致性：提示小字改主题色动态派生（替代写死 on_primary_soft 橙色）
+                binding.textHint.setTextColor(context.themeSoftForeground(context.backgroundColor))
                 binding.textHint.visibility = View.VISIBLE
             } else {
                 binding.textMessage.setTextColor(getCompatColor(R.color.primaryText))

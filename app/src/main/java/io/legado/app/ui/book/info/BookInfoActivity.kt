@@ -2,6 +2,7 @@ package io.legado.app.ui.book.info
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -39,6 +40,8 @@ import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
+import io.legado.app.lib.theme.themeSoftBg
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.model.BookCover
 import io.legado.app.model.remote.RemoteBookWebDav
 import io.legado.app.ui.about.AppLogDialog
@@ -167,6 +170,7 @@ class BookInfoActivity :
     @SuppressLint("PrivateResource")
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         binding.titleBar.setBackgroundResource(R.color.transparent)
+        upChipThemeColors()
         binding.refreshLayout?.setColorSchemeColors(accentColor)
         binding.arcView.setBgColor(backgroundColor)
         binding.llInfo.setBackgroundColor(backgroundColor)
@@ -182,6 +186,26 @@ class BookInfoActivity :
         viewModel.waitDialogData.observe(this) { upWaitDialogStatus(it) }
         viewModel.initData(intent)
         initViewEvent()
+    }
+
+    /** G34-01 换肤一致性：书籍信息三个 chip 的柔光底/文字改主题色动态派生（替代写死的
+     *  bg_chip_accent_soft + on_primary_soft 橙色令牌）；layout 与 layout-land 同 id 一并覆盖。 */
+    private fun upChipThemeColors() {
+        val softBg = themeSoftBg()
+        val fg = themeSoftForeground(softBg)
+        // layout-land 同 id 为 AccentBgTextView（自身按 ThemeStore.accentColor 动态实心底，无固定色问题），跳过
+        val chips = listOf(binding.tvChangeSource, binding.tvChangeGroup, binding.tvTocView)
+        chips.forEach { view ->
+            val chip = view as? android.widget.TextView ?: return@forEach
+            if (chip is io.legado.app.ui.widget.text.AccentBgTextView) return@forEach
+            chip.background =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = resources.getDimension(R.dimen.corner_radius_sm)
+                    setColor(softBg)
+                }
+            chip.setTextColor(fg)
+        }
     }
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {

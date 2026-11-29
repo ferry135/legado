@@ -2,7 +2,7 @@
 <!-- 自定义翻页按键弹窗（mockups/page-key-dialog 落地）：
      根底圆角由 PageKeyDialog.kt 运行时注入（DECISIONS §4，corner_radius_lg）；
      输入域改「标签上、值下」field 卡（bg_edit_filled 栅格，聚焦描边 kt 注入，BookmarkDialog.kt:63 同法）；
-     底栏重置=次要 / 确定=主色文字钮（dialog_bookmark.xml:200-207 同款 on_primary_soft 令牌），
+     底栏重置=次要 / 确定=主色文字钮（dialog_bookmark.xml:200-207 同款主题色动态派生口径（G34-01）），
      按压反馈走背景 selectableItemBackground（API 21+ 全覆盖，不用 android:foreground），
      selector_fillet_btn_bg 引用清零。et_prev / et_next / tv_reset / tv_ok id 不变，行为零改动 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -159,7 +159,7 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- 12-missed-2:62/#19 同款：确定亮色取深主色 on_primary_soft 保 AA 对比，暗色回主色 -->
+            <!-- 12-missed-2:62/#19 同款：确定按钮文字取主题色动态派生前景（G34-01，运行时注入） -->
             <TextView
                 android:id="@+id/tv_ok"
                 android:layout_width="wrap_content"
@@ -172,7 +172,7 @@
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
                 android:text="@string/ok"
-                android:textColor="@color/on_primary_soft"
+                android:textColor="@color/primaryText"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

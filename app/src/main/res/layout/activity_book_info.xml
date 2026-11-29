@@ -212,7 +212,7 @@
                                     tools:ignore="NestedWeights,RtlHardcoded,RtlSymmetry"
                                     tools:text="@string/origin_format" />
 
-                                <!-- .chip-soft：primary-soft 柔光底 + on_primary_soft 文字（AA 4.83:1），
+                                <!-- .chip-soft：主题色动态柔光底 + 派生前景（G34-01，运行时注入），
                                      替换原 AccentBgTextView 实心主色底（白字对比仅 2.55:1） -->
                                 <TextView
                                     android:id="@+id/tv_change_source"
@@ -225,7 +225,7 @@
                                     android:paddingRight="10dp"
                                     android:paddingBottom="4dp"
                                     android:text="@string/change_origin"
-                                    android:textColor="@color/on_primary_soft"
+                                    android:textColor="@color/primaryText"
                                     android:textSize="12sp" />
 
                             </LinearLayout>
@@ -307,7 +307,7 @@
                                     android:paddingRight="10dp"
                                     android:paddingBottom="4dp"
                                     android:text="@string/change_group"
-                                    android:textColor="@color/on_primary_soft"
+                                    android:textColor="@color/primaryText"
                                     android:textSize="12sp" />
 
                             </LinearLayout>
@@ -355,7 +355,7 @@
                                     android:paddingRight="10dp"
                                     android:paddingBottom="4dp"
                                     android:text="@string/view_toc"
-                                    android:textColor="@color/on_primary_soft"
+                                    android:textColor="@color/primaryText"
                                     android:textSize="12sp" />
 
                             </LinearLayout>

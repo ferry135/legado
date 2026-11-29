@@ -12,7 +12,9 @@ import io.legado.app.constant.AppConst
 import io.legado.app.databinding.DialogUrlOptionEditBinding
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.GSON
 import io.legado.app.utils.dpToPx
@@ -38,6 +40,8 @@ class UrlOptionDialog(
         setContentView(binding.root)
         binding.root.setOnClickListener { dismiss() }
         binding.vwBg.setOnClickListener(null)
+        // G34-01 换肤一致性：确定按钮文字改主题色动态派生（替代写死 on_primary_soft 橙色）
+        binding.tvOk.setTextColor(context.themeSoftForeground(context.backgroundColor))
         binding.editMethod.setFilterValues("POST", "GET")
         binding.editCharset.setFilterValues(AppConst.charsets)
         // field 卡聚焦描边运行时注入（BookmarkDialog 先例）：默认/聚焦同 surface_container_high 底，

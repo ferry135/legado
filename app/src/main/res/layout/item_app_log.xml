@@ -28,14 +28,14 @@
         android:textIsSelectable="true" />
 
 
-    <!-- 11.5sp 小字不用 AccentTextView：运行时 accent 亮色压白卡仅 2.84:1，按 12-missed-2 #29-A 用深主色 on_primary_soft -->
+    <!-- 11.5sp 小字不用 AccentTextView：改主题色动态派生前景（G34-01，运行时注入）保 AA 对比 -->
     <TextView
         android:id="@+id/text_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="@string/app_log_stack_hint"
-        android:textColor="@color/on_primary_soft"
+        android:textColor="@color/primaryText"
         android:textSize="11.5sp"
         android:visibility="gone" />
 

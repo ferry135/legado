@@ -11,6 +11,7 @@ import io.legado.app.databinding.DialogPageKeyBinding
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.getPrefString
@@ -37,6 +38,8 @@ class PageKeyDialog(
         window?.setBackgroundDrawableResource(R.color.transparent)
         setContentView(binding.root)
         binding.run {
+            // G34-01 换肤一致性：确定按钮文字改主题色动态派生（替代写死 on_primary_soft 橙色）
+            tvOk.setTextColor(context.themeSoftForeground(context.backgroundColor))
             // 弹窗底运行时圆角化（DECISIONS §4，corner_radius_lg=16dp）：底色仍取 ThemeStore 运行时 backgroundColor
             contentView.background =
                 GradientDrawable().apply {

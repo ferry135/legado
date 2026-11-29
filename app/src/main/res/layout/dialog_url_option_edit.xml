@@ -59,7 +59,7 @@
                 android:paddingRight="14dp"
                 android:paddingBottom="12dp"
                 android:text="@string/ok"
-                android:textColor="@color/on_primary_soft" />
+                android:textColor="@color/primaryText" />
 
         </LinearLayout>
 

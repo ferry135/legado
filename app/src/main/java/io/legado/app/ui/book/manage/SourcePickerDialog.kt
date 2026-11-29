@@ -22,11 +22,11 @@ import io.legado.app.databinding.ItemBookSourceBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.applyTint
-import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.launchCollectWithLifecycle
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -80,12 +80,12 @@ class SourcePickerDialog :
         toolBar.setNavigationOnClickListener {
             dismissAllowingStateLoss()
         }
-        // 底部左钮「换源间隔 · N 秒」常显（与 ⋮ 菜单项同行为）；亮色主色文字 #FF6B2C 压纸底
-        // 2.8:1 不达 AA → 深主色 on_primary_soft #B34A15（12-missed-2#s29 同方案），暗色随 accentColor
+        // 底部左钮「换源间隔 · N 秒」常显（与 ⋮ 菜单项同行为）；亮色主色文字压纸底不达 AA →
+        // 主题色动态派生的深前景（跟随换肤，口径同 GroupManageDialog/GroupSelectDialog），暗色随 accentColor
         upChangeSourceDelayText()
         binding.tvFooterLeft.setTextColor(
             if (ColorUtils.isColorLight(requireContext().backgroundColor)) {
-                requireContext().getCompatColor(R.color.on_primary_soft)
+                requireContext().themeSoftForeground(requireContext().backgroundColor)
             } else {
                 requireContext().accentColor
             },

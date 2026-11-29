@@ -2,7 +2,7 @@
 <!-- 主题行（theme-list 稿）：minHeight 72dp、padding 10×16dp、元素间距 12dp、整行可点。
      预览块 52dp 四色 = 顶栏(主色)/正文(背景)/底栏(底栏色)/强调条+圆点(强调色)，运行时着色；
      圆角 8dp + 描边随预览明度派生（25% ink/white，convert 内 GradientDrawable + clipToOutline）。
-     「使用中」pill = primary_soft 底 + on_primary_soft 字（既有令牌，随明暗成对）。
+     「使用中」pill 底/字由 ThemeListDialog 按主题色动态注入（G34-01）。
      动作钮 36→48dp（MASTER §4 触控修复），iv_share 无障碍标签由误标「编辑」修正为「分享」；
      行底「使用中」高亮（sel 状态色）由 convert 运行时着色 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -119,7 +119,7 @@
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
                 android:text="@string/theme_in_use"
-                android:textColor="@color/on_primary_soft"
+                android:textColor="@color/primaryText"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

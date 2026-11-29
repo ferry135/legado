@@ -24,6 +24,8 @@ import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.themeSoftBg
+import io.legado.app.lib.theme.themeSoftForeground
 import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.*
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -155,11 +157,15 @@ class ThemeListDialog :
                     if (bgLight) PREVIEW_INK else Color.WHITE,
                     0.10f,
                 )
-                val sel = if (bgLight) {
-                    ColorUtils.adjustAlpha(context.primaryColor, 0.08f)
-                } else {
-                    context.getCompatColor(R.color.primary_soft)
+                // G34-01 换肤一致性：使用中 pill 与选中行底改主题色动态派生（替代写死 primary_soft 棕色）
+                val softBg = context.themeSoftBg()
+                tvInUse.background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 999.dpToPx().toFloat()
+                    setColor(softBg)
                 }
+                tvInUse.setTextColor(context.themeSoftForeground(softBg))
+                val sel = softBg
                 root.background = RippleDrawable(
                     ColorStateList.valueOf(press),
                     ColorDrawable(if (inUse) sel else Color.TRANSPARENT),
