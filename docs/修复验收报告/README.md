@@ -454,3 +454,14 @@ G11-05 迭代记录：R2a（宿主 Activity 固定，败——弹窗帧仍随父
 用户选定 §3 G09-01 方案 (c)。改动：`app/src/main/java/io/legado/app/ui/book/read/config/ReadStyleDialog.kt` 翻页动画单选监听——当前书 `Book.config.pageAnim >= 0`（书级显式设置过动画，`getPageAnim()` 优先于全局）且与新选值不同 → 弹「本书使用独立翻页动画，是否覆盖？」确认框；「覆盖」同时写全局 `ReadBookConfig.pageAnim` 与书级并经 `ReadBook.saveRead()`（`appDb.bookDao.update`）落库、`upPageAnim()`+`loadContent(false)` 即时生效；「取消」全局与书级均不改、单选回退本书生效动画（`revertingPageAnim` 标志防程序性回退再触发）；书无独立动画（null/负值）直接改全局不弹。语义注：任务背景"书级 0=跟随全局"与源码不符，实际 0=覆盖动画，回退条件是 null/<0，实现按源码语义。
 
 复验（`复验-第5轮-R5.md`，截图 `screenshots/round5-复验/`）：场景 a（g02book1 书级设覆盖→弹窗改滑动→提示弹出→取消回退→确认覆盖→DB pageAnim=1、全局=1、重开书仍显示书级值）pass；场景 b（g02book4 无书级→改全局仿真→不弹直接生效、书级零污染）pass；全程 0 FATAL EXCEPTION。过程备注：复验初遭遇模拟器假死（guest load 82、screencap 挂死），`adb emu kill` 后原参数重启恢复，判定均在正常环境取得。
+
+---
+
+## 10. G34-01 深色目录当前章不可辨（2026-11-29，新发现项）
+
+用户反馈深色模式下查看目录区分不出当前章节。委派 qoder CLI（Qwen3.8-Flash）定位+实现+编译，编译成功（`BUILD SUCCESSFUL in 2m 32s`，`legado_app_3.26.112918.apk`）后 CLI 因 `Model queue wait failed` 退出，上机复验/报告/提交由主会话接管完成。
+
+- 根因：原当前章只把标题染 `accentColor`（浅底 #FF6B2C/#FAF9F7 ≈2.70:1，不达 AA；深底虽有 6.53:1 但只有色相差、无形状差）。
+- 修复：`ChapterListAdapter.kt` 当前章改「`on_primary_soft` 文字 + 加粗 + `primary_soft` 整行柔光带 + 左侧 3dp 指示条」三重标识；新增 `bg_chapter_current.xml`、`item_chapter_list.xml` 指示条；卷名/普通章逻辑保留。
+- 复验（`复验-目录当前章深色标识.md`，截图 `screenshots/toc-dark-fix/` 4 张）：浅色/深色当前章均明显可辨；点第2章后标识跟随；卷名行不受影响；**4/4 pass**。PIL 采样 WCAG 对比度：浅 **4.83:1**（#B34A15 / #FFF0E6）、深 **5.10:1**（#FF6B2C / #3A241B），均达 AA。
+- 提交：见 git log（本轮 commit，未推送）。

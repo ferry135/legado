@@ -1,6 +1,7 @@
 package io.legado.app.ui.book.toc
 
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
@@ -15,7 +16,6 @@ import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeUtils
-import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.gone
@@ -123,20 +123,8 @@ class ChapterListAdapter(
                     item.isVolume ||
                     cacheFileNames.contains(item.getFileName())
             if (payloads.isEmpty()) {
-                if (isDur) {
-                    tvChapterName.setTextColor(context.accentColor)
-                } else {
-                    tvChapterName.setTextColor(context.getCompatColor(R.color.primaryText))
-                }
                 tvChapterName.text = getDisplayTitle(item)
-                if (item.isVolume) {
-                    // 卷名，如第一卷 突出显示
-                    tvChapterItem.setBackgroundColor(context.getCompatColor(R.color.btn_bg_press))
-                } else {
-                    // 普通章节 保持不变
-                    tvChapterItem.background =
-                        ThemeUtils.resolveDrawable(context, android.R.attr.selectableItemBackground)
-                }
+                upDurMark(binding, isDur, item)
 
                 // 卷名不显示
                 if (!item.tag.isNullOrEmpty() && !item.isVolume) {
@@ -182,6 +170,36 @@ class ChapterListAdapter(
                 context.longToastOnUi(getDisplayTitle(item))
             }
             true
+        }
+    }
+
+    /** G34-01：当前章三重标识，独立方法避免 convert() 触 detekt CyclomaticComplexMethod 阈值。 */
+    private fun upDurMark(
+        binding: ItemChapterListBinding,
+        isDur: Boolean,
+        item: BookChapter,
+    ) = binding.run {
+        if (isDur && !item.isVolume) {
+            // 当前阅读章三重标识：primary_soft 整行柔光带 + 左侧指示条 + 加粗深主色字。
+            // 原仅 accentColor 染字：浅底 #FF6B2C 压 #FAF9F7 仅 2.70:1、深底虽 6.53:1 但与邻行
+            // 只差色相无形状差，均不足以一眼辨出。on_primary_soft 为明暗成对令牌
+            // （明 #B34A15 压 primary_soft 4.83:1 / 暗 #FF6B2C 压 primary_soft 5.11:1，均达 AA）
+            tvChapterName.setTextColor(context.getCompatColor(R.color.on_primary_soft))
+            tvChapterName.setTypeface(null, Typeface.BOLD)
+            tvChapterItem.setBackgroundResource(R.drawable.bg_chapter_current)
+            viewDurIndicator.visible()
+        } else {
+            tvChapterName.setTextColor(context.getCompatColor(R.color.primaryText))
+            tvChapterName.setTypeface(null, Typeface.NORMAL)
+            viewDurIndicator.gone()
+            if (item.isVolume) {
+                // 卷名，如第一卷 突出显示
+                tvChapterItem.setBackgroundColor(context.getCompatColor(R.color.btn_bg_press))
+            } else {
+                // 普通章节 保持不变
+                tvChapterItem.background =
+                    ThemeUtils.resolveDrawable(context, android.R.attr.selectableItemBackground)
+            }
         }
     }
 
