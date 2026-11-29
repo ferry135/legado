@@ -18,6 +18,7 @@ import io.legado.app.databinding.DialogReadBookStyleBinding
 import io.legado.app.databinding.ItemReadStyleBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.selector
 import io.legado.app.lib.theme.InkGradient
 import io.legado.app.lib.theme.SheetInk
@@ -48,6 +49,9 @@ class ReadStyleDialog :
     // InkGradient 梯度表 + SheetInk 构建器）；次要字用 on_surface_variant 角色令牌
     // （62% ink 在 #EEECE9 上 4.38:1 < 4.5，令牌 4.98:1 达标）
     private lateinit var sheetInk: SheetInk
+
+    // G09-01(c)：程序性回退/同步翻页动画单选时屏蔽监听,避免再次弹确认框
+    private var revertingPageAnim = false
 
     override fun onStart() {
         super.onStart()
@@ -166,10 +170,38 @@ class ReadStyleDialog :
             TipConfigDialog().show(childFragmentManager, "tipConfigDialog")
         }
         rgPageAnim.setOnCheckedChangeListener { _, checkedId ->
-            // 不清除本书的动画覆盖，显式设置过动画的书保留自己的设置
-            ReadBookConfig.pageAnim = binding.rgPageAnim.getIndexById(checkedId)
-            callBack?.upPageAnim()
-            ReadBook.loadContent(false)
+            // G09-01(c)：取消/回退时的程序性 check 不再触发提示
+            if (revertingPageAnim) {
+                return@setOnCheckedChangeListener
+            }
+            val newAnim = binding.rgPageAnim.getIndexById(checkedId)
+            val book = ReadBook.book
+            // 书级显式设置过动画(config.pageAnim>=0)才视为本书独立动画,优先于全局
+            val bookAnim = book?.config?.pageAnim
+            if (book != null && bookAnim != null && bookAnim >= 0 && bookAnim != newAnim) {
+                // 取消即回到未选择状态,做成不可返回键/外点取消的确认框
+                context?.alert("翻页动画", "本书使用独立翻页动画，是否覆盖？") {
+                    setCancelable(false)
+                    positiveButton("覆盖") {
+                        ReadBookConfig.pageAnim = newAnim
+                        book.setPageAnim(newAnim)
+                        // 与 setCharset 同路径:saveRead 内 appDb.bookDao.update 持久化书级值
+                        ReadBook.saveRead()
+                        callBack?.upPageAnim()
+                        ReadBook.loadContent(false)
+                    }
+                    negativeButton(android.R.string.cancel) {
+                        // 取消=本次选择不生效:不改全局也不改书级。弹窗单选呈现的是本书生效动画,
+                        // 若只改全局则单选与生效值背离且本书行为不可见,语义更混乱
+                        upView()
+                    }
+                }
+            } else {
+                // 本书未设独立动画:直接改全局,不弹提示
+                ReadBookConfig.pageAnim = newAnim
+                callBack?.upPageAnim()
+                ReadBook.loadContent(false)
+            }
         }
         // 13-read-style#17：ThemeSwitch 为 SwitchCompat，监听走标准 setOnCheckedChangeListener
         cbShareLayout.setOnCheckedChangeListener { _, isChecked ->
@@ -218,11 +250,13 @@ class ReadStyleDialog :
 
     private fun upView() = binding.run {
         textFontWeightConverter.upUi(ReadBookConfig.textBold)
+        revertingPageAnim = true
         ReadBook.pageAnim().let {
             if (it >= 0 && it < rgPageAnim.childCount) {
                 rgPageAnim.check(rgPageAnim[it].id)
             }
         }
+        revertingPageAnim = false
         ReadBookConfig.let {
             dsbTextSize.progress = it.textSize - 5
             dsbTextLetterSpacing.progress = (it.letterSpacing * 100).toInt() + 50
