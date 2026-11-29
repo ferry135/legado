@@ -1,7 +1,10 @@
 package io.legado.app.ui.book.toc
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
@@ -16,7 +19,9 @@ import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeUtils
+import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryColor
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.gone
 import io.legado.app.utils.longToastOnUi
@@ -25,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.pow
 
 class ChapterListAdapter(
     context: Context,
@@ -173,20 +179,42 @@ class ChapterListAdapter(
         }
     }
 
-    /** G34-01：当前章三重标识，独立方法避免 convert() 触 detekt CyclomaticComplexMethod 阈值。 */
+    /** G34-01：当前章三重标识，独立方法避免 convert() 触 detekt CyclomaticComplexMethod 阈值。
+     *  柔光底/文字/指示条全部从运行时主题色派生，跟随设置里的主色切换（不再写死橙色令牌）。 */
     private fun upDurMark(
         binding: ItemChapterListBinding,
         isDur: Boolean,
         item: BookChapter,
     ) = binding.run {
         if (isDur && !item.isVolume) {
-            // 当前阅读章三重标识：primary_soft 整行柔光带 + 左侧指示条 + 加粗深主色字。
-            // 原仅 accentColor 染字：浅底 #FF6B2C 压 #FAF9F7 仅 2.70:1、深底虽 6.53:1 但与邻行
-            // 只差色相无形状差，均不足以一眼辨出。on_primary_soft 为明暗成对令牌
-            // （明 #B34A15 压 primary_soft 4.83:1 / 暗 #FF6B2C 压 primary_soft 5.11:1，均达 AA）
-            tvChapterName.setTextColor(context.getCompatColor(R.color.on_primary_soft))
+            val primary = context.primaryColor
+            val lightBg = ColorUtils.isColorLight(context.backgroundColor)
+            // 柔光底 = 行底 × 主题色低透明度叠层（浅 12% / 深 20%），形态沿用项目 SpeakEngineDialog 软底
+            val softBg = ColorUtils.blendColors(
+                context.backgroundColor,
+                primary,
+                if (lightBg) 0.12f else 0.20f,
+            )
+            // 前景色：浅底压暗主题色、深底提亮，逐步调到与柔光底 ≥4.5:1（AA）
+            var fg = if (lightBg) ColorUtils.shiftColor(primary, 0.6f) else primary
+            repeat(20) {
+                if (getContrastRatio(fg, softBg) < 4.5f) {
+                    fg = ColorUtils.shiftColor(fg, if (lightBg) 0.9f else 1.1f)
+                }
+            }
+            tvChapterName.setTextColor(fg)
             tvChapterName.setTypeface(null, Typeface.BOLD)
-            tvChapterItem.setBackgroundResource(R.drawable.bg_chapter_current)
+            tvChapterItem.background = RippleDrawable(
+                ColorStateList.valueOf(
+                    ThemeUtils.resolveColor(context, android.R.attr.colorControlHighlight, 0x20000000),
+                ),
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    setColor(softBg)
+                },
+                null,
+            )
+            viewDurIndicator.backgroundTintList = ColorStateList.valueOf(fg)
             viewDurIndicator.visible()
         } else {
             tvChapterName.setTextColor(context.getCompatColor(R.color.primaryText))
@@ -203,14 +231,34 @@ class ChapterListAdapter(
         }
     }
 
+    /** WCAG 相对亮度对比度。 */
+    private fun getContrastRatio(
+        c1: Int,
+        c2: Int,
+    ): Float {
+        fun luminance(c: Int): Float {
+            val r = android.graphics.Color.red(c) / 255f
+            val g = android.graphics.Color.green(c) / 255f
+            val b = android.graphics.Color.blue(c) / 255f
+            val rf = if (r <= 0.03928f) r / 12.92f else ((r + 0.055f) / 1.055f).pow(2.4f)
+            val gf = if (g <= 0.03928f) g / 12.92f else ((g + 0.055f) / 1.055f).pow(2.4f)
+            val bf = if (b <= 0.03928f) b / 12.92f else ((b + 0.055f) / 1.055f).pow(2.4f)
+            return 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
+        }
+        val l1 = luminance(c1)
+        val l2 = luminance(c2)
+        val (hi, lo) = if (l1 > l2) l1 to l2 else l2 to l1
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
     private fun upHasCache(
         binding: ItemChapterListBinding,
         isDur: Boolean,
         cached: Boolean,
     ) = binding.apply {
         if (isDur) {
-            // G34-01：当前章勾选改 on_surface（明 #20242B / 暗 #F3F0EB），与 primary_soft 橙棕底
-            // 拉开明度差——原用 primaryColor（#FF6B2C）在深色柔光带上与底色同色系、细笔画糊在一起
+            // G34-01：当前章勾选改 on_surface（明 #20242B / 暗 #F3F0EB），与任意主题色柔光底
+            // 拉开明度差——原用 primaryColor 在深色柔光带上与底色同色系、细笔画糊在一起
             ivChecked.setColorFilter(context.getCompatColor(R.color.on_surface))
             ivChecked.setImageResource(R.drawable.ic_check)
             ivChecked.visible()
