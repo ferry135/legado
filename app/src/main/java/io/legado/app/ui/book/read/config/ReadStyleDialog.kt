@@ -171,37 +171,7 @@ class ReadStyleDialog :
         }
         rgPageAnim.setOnCheckedChangeListener { _, checkedId ->
             // G09-01(c)：取消/回退时的程序性 check 不再触发提示
-            if (revertingPageAnim) {
-                return@setOnCheckedChangeListener
-            }
-            val newAnim = binding.rgPageAnim.getIndexById(checkedId)
-            val book = ReadBook.book
-            // 书级显式设置过动画(config.pageAnim>=0)才视为本书独立动画,优先于全局
-            val bookAnim = book?.config?.pageAnim
-            if (book != null && bookAnim != null && bookAnim >= 0 && bookAnim != newAnim) {
-                // 取消即回到未选择状态,做成不可返回键/外点取消的确认框
-                context?.alert("翻页动画", "本书使用独立翻页动画，是否覆盖？") {
-                    setCancelable(false)
-                    positiveButton("覆盖") {
-                        ReadBookConfig.pageAnim = newAnim
-                        book.setPageAnim(newAnim)
-                        // 与 setCharset 同路径:saveRead 内 appDb.bookDao.update 持久化书级值
-                        ReadBook.saveRead()
-                        callBack?.upPageAnim()
-                        ReadBook.loadContent(false)
-                    }
-                    negativeButton(android.R.string.cancel) {
-                        // 取消=本次选择不生效:不改全局也不改书级。弹窗单选呈现的是本书生效动画,
-                        // 若只改全局则单选与生效值背离且本书行为不可见,语义更混乱
-                        upView()
-                    }
-                }
-            } else {
-                // 本书未设独立动画:直接改全局,不弹提示
-                ReadBookConfig.pageAnim = newAnim
-                callBack?.upPageAnim()
-                ReadBook.loadContent(false)
-            }
+            if (!revertingPageAnim) onPageAnimSelected(checkedId)
         }
         // 13-read-style#17：ThemeSwitch 为 SwitchCompat，监听走标准 setOnCheckedChangeListener
         cbShareLayout.setOnCheckedChangeListener { _, isChecked ->
@@ -246,6 +216,40 @@ class ReadStyleDialog :
         changeBgTextConfig(index)
         callBack?.showBgTextConfig()
         return true
+    }
+
+    /** G09-01(c)：翻页动画单选处理——书级独立动画时先弹覆盖确认，否则直接改全局。
+     *  独立方法避免 initViewEvent 超 detekt LongMethod 阈值，复合条件拆布尔避开 ComplexCondition。 */
+    private fun onPageAnimSelected(checkedId: Int) {
+        val newAnim = binding.rgPageAnim.getIndexById(checkedId)
+        val book = ReadBook.book
+        // 书级显式设置过动画(config.pageAnim>=0)才视为本书独立动画,优先于全局
+        val bookAnim = book?.config?.pageAnim
+        val hasIndependentAnim = bookAnim != null && bookAnim >= 0 && bookAnim != newAnim
+        if (book != null && hasIndependentAnim) {
+            // 取消即回到未选择状态,做成不可返回键/外点取消的确认框
+            context?.alert("翻页动画", "本书使用独立翻页动画，是否覆盖？") {
+                setCancelable(false)
+                positiveButton("覆盖") {
+                    ReadBookConfig.pageAnim = newAnim
+                    book.setPageAnim(newAnim)
+                    // 与 setCharset 同路径:saveRead 内 appDb.bookDao.update 持久化书级值
+                    ReadBook.saveRead()
+                    callBack?.upPageAnim()
+                    ReadBook.loadContent(false)
+                }
+                negativeButton(android.R.string.cancel) {
+                    // 取消=本次选择不生效:不改全局也不改书级。弹窗单选呈现的是本书生效动画,
+                    // 若只改全局则单选与生效值背离且本书行为不可见,语义更混乱
+                    upView()
+                }
+            }
+        } else {
+            // 本书未设独立动画:直接改全局,不弹提示
+            ReadBookConfig.pageAnim = newAnim
+            callBack?.upPageAnim()
+            ReadBook.loadContent(false)
+        }
     }
 
     private fun upView() = binding.run {
