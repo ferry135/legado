@@ -463,5 +463,6 @@ G11-05 迭代记录：R2a（宿主 Activity 固定，败——弹窗帧仍随父
 
 - 根因：原当前章只把标题染 `accentColor`（浅底 #FF6B2C/#FAF9F7 ≈2.70:1，不达 AA；深底虽有 6.53:1 但只有色相差、无形状差）。
 - 修复：`ChapterListAdapter.kt` 当前章改「`on_primary_soft` 文字 + 加粗 + `primary_soft` 整行柔光带 + 左侧 3dp 指示条」三重标识；新增 `bg_chapter_current.xml`、`item_chapter_list.xml` 指示条；卷名/普通章逻辑保留。
-- 复验（`复验-目录当前章深色标识.md`，截图 `screenshots/toc-dark-fix/` 4 张）：浅色/深色当前章均明显可辨；点第2章后标识跟随；卷名行不受影响；**4/4 pass**。PIL 采样 WCAG 对比度：浅 **4.83:1**（#B34A15 / #FFF0E6）、深 **5.10:1**（#FF6B2C / #3A241B），均达 AA。
+- 复验（`复验-目录当前章深色标识.md`，截图 `screenshots/toc-dark-fix/` 6 张）：浅色/深色当前章均明显可辨；点第2章后标识跟随；卷名行不受影响；**4/4 pass**。PIL 采样 WCAG 对比度：浅 **4.83:1**（#B34A15 / #FFF0E6）、深 **5.10:1**（#FF6B2C / #3A241B），均达 AA。
+- 补充反馈（用户同日指出深色勾选与棕底混色）：当前章勾选由 `primaryColor`（#FF6B2C）改 `on_surface`（明 #20242B / 暗 #F3F0EB），对比度升至浅 13.98:1 / 深 12.76:1；新 APK `3.26.112920` 双主题截图 `TOC-5/TOC-6` 复验 pass。
 - 提交：见 git log（本轮 commit，未推送）。

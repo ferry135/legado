@@ -208,13 +208,17 @@ class ChapterListAdapter(
         isDur: Boolean,
         cached: Boolean,
     ) = binding.apply {
-        // 勾选/云端图标随 ThemeStore 运行时染主色（原 ?attr/colorPrimary 静态映射，DECISIONS §8 豁免1 收编）
-        ivChecked.setColorFilter(context.primaryColor)
-        ivChecked.setImageResource(R.drawable.ic_outline_cloud_24)
-        ivChecked.visible(!cached)
         if (isDur) {
+            // G34-01：当前章勾选改 on_surface（明 #20242B / 暗 #F3F0EB），与 primary_soft 橙棕底
+            // 拉开明度差——原用 primaryColor（#FF6B2C）在深色柔光带上与底色同色系、细笔画糊在一起
+            ivChecked.setColorFilter(context.getCompatColor(R.color.on_surface))
             ivChecked.setImageResource(R.drawable.ic_check)
             ivChecked.visible()
+        } else {
+            // 云端图标仍随 ThemeStore 运行时染主色（DECISIONS §8 豁免1 收编）
+            ivChecked.setColorFilter(context.primaryColor)
+            ivChecked.setImageResource(R.drawable.ic_outline_cloud_24)
+            ivChecked.visible(!cached)
         }
     }
 
